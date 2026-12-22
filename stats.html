@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMC 歷史統計｜看盤練習室</title>
+<style>
+:root{color-scheme:dark;--bg:#10161d;--card:#17212a;--line:#32424f;--text:#edf3f6;--muted:#b0c3cc;--accent:#83e4c7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1140px,94vw);margin:26px auto 48px}h1{font-size:clamp(28px,6vw,43px);margin:8px 0}
+nav,.filters{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}a{color:var(--accent)}
+p,h2{margin:6px 0}.muted{color:var(--muted)}.block{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;min-width:0}
+select{font:inherit;padding:6px 8px;color:var(--text);background:#21313e;border:1px solid var(--line);border-radius:8px}
+.wrap{max-width:100%;overflow:auto;margin-top:12px}.wrap:focus-visible{outline:2px solid var(--accent)}
+table{min-width:970px;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}th,td{padding:10px;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;color:var(--accent)}th{color:var(--muted);font-size:14px}summary{color:var(--accent);cursor:pointer}ol{padding-left:23px}
+@media(max-width:480px){.block{padding:10px}}
+</style>
+<script defer src="stats-data.js"></script><script defer src="stats.js"></script>
+</head><body><main>
+<nav><a href="index.html">看盤練習室</a><a href="structure.html">SMC 標註練習</a></nav>
+<h1>SMC 歷史統計</h1>
+<p id="coverage" class="muted"></p>
+<section class="block">
+<div class="filters"><label>資料範圍 <select id="sample"><option value="raw">原始日線</option><option value="sensitivity">排除異常日後重算</option></select></label>
+<label>事件 <select id="event"><option value="all">BOS 和 CHoCH</option><option value="BOS">BOS</option><option value="CHoCH">CHoCH</option></select></label></div>
+<h2>事件後 5、10、20 個 UTC 日</h2>
+<p id="conclusion" role="status"></p><p class="muted" id="caution"></p>
+<div class="wrap" role="region" aria-label="可水平捲動的報酬及基準表" tabindex="0">
+<table>
+<thead><tr><th scope="col">事件</th><th scope="col">日數</th><th scope="col">樣本</th><th scope="col">中間 80%</th>
+<th scope="col">中位數</th><th scope="col">平均</th><th scope="col">勝率</th><th scope="col">隨機平均</th><th scope="col">隨機勝率</th><th scope="col">收益差</th><th scope="col">判定</th></tr></thead>
+<tbody id="observations"></tbody></table></div>
+<p class="muted">下行事件以漲幅乘 −1。表中勝率為方向調整後報酬大於 0 的比例。收益差為百分點。</p>
+</section>
+<details class="block"><summary>方法、資料限制和重現</summary>
+<ol>
+<li>固定左右 3 根及收盤越線。在每個連續片段保留前 30 根作暖機，末尾缺乏後續 K 線的事件排除於該期。</li>
+<li>事件依類型、方向和觀察期分組。對同年份的有效日期抽相同數目，不放回；每組固定亂數抽 5,000 次。隨機基準只對齊年份、樣本數與方向。</li>
+<li>用 30 日連續區塊法估計超額平均差的不確定性，12 格採 Bonferroni 校正。至少 30 事件且分布於至少 8 個 30 日區段才做判定。只有信賴區間和隨機基準尾端都支持時，才標清楚方向。</li>
+<li>異常敏感度標記日內高低比超過 2 或單日收盤絕對漲跌超過 30% 的日期；排除後分段重新暖機，持有期不跨缺口。極端波動可能是真行情，兩個結果都列。</li>
+<li>資料是 OKX 模擬盤快取，僅供理解事件後的歷史走勢。報酬由收盤價計，未模擬成交、風控或交易成本。可在本機執行 <code>node build-smc-stats.cjs</code> 重現。</li>
+</ol>
+<p id="anomalies" class="muted"></p>
+</details>
+</main></body></html>
