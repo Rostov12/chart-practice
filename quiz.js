@@ -14,6 +14,51 @@ try {
 }
 let current = 0;
 let retrying = false;
+const topicOf = question => question.group || "original";
+const indexByGroup = topic => questions.flatMap((question, i) => topicOf(question) === topic ? [i] : []);
+const price = (value, precision = 2) => value.toLocaleString("en-US", {maximumFractionDigits: precision});
+
+function updateStopInput() {
+    const selected = form.elements.decision.value === "ENTER";
+    const mandatory = questions[current].group === "b-intro";
+    get("stop-field").hidden = !selected;
+    get("stop").required = selected && mandatory;
+    get("stop-label").textContent = mandatory ? "初始停損（USDT，四捨五入至小數兩位）" :
+        "初始停損（填至小數兩位，可留空）";
+}
+
+function explainIntro(question, answer) {
+    const today = question.lookback.at(-1);
+    const close = today[4];
+    if (question.position) {
+        const operator = close < question.floor ? "＜" : "≥";
+        return "① 題目已有持倉，核對前 10 日低點。\n② 收盤 " + price(close) + " " + operator +
+            " 前 10 日低點 " + price(question.floor) + "。\n③ " +
+            (operator === "＜" ? "收盤跌破，觸發出場訊號。" :
+                "盤中最低為 " + price(today[3]) + "，但收盤未跌破，收盤訊號為續抱。");
+    }
+    const cross = close > question.ceiling;
+    const first = question.yesterday_close <= question.yesterday_ceiling;
+    const steps = [
+        "① 題目目前空倉。今日收盤 " + price(close) + (cross ? " ＞ " : " ≤ ") +
+            "前 20 日高點 " + price(question.ceiling) + "。",
+        "② 昨日收盤 " + price(question.yesterday_close) + (first ? " ≤ " : " ＞ ") +
+            "昨日的前 20 日高點 " + price(question.yesterday_ceiling) + "。"
+    ];
+    if (!cross) {
+        steps.push("③ 盤中最高 " + price(today[2]) + "，但收盤沒有站上門檻，判定觀望。");
+    } else if (!first) {
+        steps.push("③ 昨日已突破，因此今日不屬於首次收盤突破，判定觀望。");
+    } else {
+        steps.push("③ 符合首次收盤突破，判定進場。");
+        steps.push("④ 初始停損＝收盤 − 2 × ATR14＝" + price(close) + " − 2 × " +
+            price(question.atr, 6) + " ≈ " + question.stop.toFixed(2) + " USDT。");
+        if (answer.stop !== "") {
+            steps.push("你填的初始停損為 " + price(Number(answer.stop)) + " USDT。");
+        }
+    }
+    return steps.join("\n");
+}
 
 function isWrong(question, answer) {
     if (!answer) return false;
@@ -101,6 +146,7 @@ function drawChart(question, revealed) {
 }
 
 function explain(question, answer) {
+    if (question.group === "b-intro") return explainIntro(question, answer);
     if (question.decision === "ENTER") {
         const stop = Number((question.stop).toFixed(2));
         const submitted = answer.stop === "" ? "" :
@@ -117,7 +163,12 @@ function render(index, retry = false) {
     retrying = retry;
     const question = questions[index];
     const answer = retry ? null : answers[index];
-    const wrongCount = questions.filter((q, i) => isWrong(q, answers[i])).length;
+    const topic = topicOf(question);
+    const indexes = indexByGroup(topic);
+    const wrongCount = indexes.filter(i => isWrong(questions[i], answers[i])).length;
+    for (const button of get("groups").querySelectorAll("button")) {
+        button.setAttribute("aria-current", String(button.dataset.group === topic));
+    }
     const review = get("review");
     review.hidden = wrongCount === 0 && !retry;
     review.textContent = retry ? "返回原作答" : "錯題重練（" + wrongCount + "）";
@@ -130,13 +181,13 @@ function render(index, retry = false) {
     get("position").textContent = question.position ? "已有持倉" : "目前空倉";
     get("close").textContent = number(question.lookback.at(-1)[4]);
     get("threshold").textContent = number(question.position ? question.floor : question.ceiling);
-    get("atr").textContent = number(question.atr);
-    get("questions").replaceChildren(...questions.map((_, i) => {
+    get("atr").textContent = price(question.atr, topic === "b-intro" ? 6 : 2);
+    get("questions").replaceChildren(...indexes.map((i, position) => {
         const button = document.createElement("button");
         const wrong = isWrong(questions[i], answers[i]);
         button.className = "tab" + (answers[i] && !wrong ? " done" : "");
-        button.textContent = String(i + 1).padStart(2, "0");
-        button.setAttribute("aria-label", "第 " + (i + 1) + " 題" + (wrong ? "，待重練" : answers[i] ? "，已完成" : ""));
+        button.textContent = String(position + 1).padStart(2, "0");
+        button.setAttribute("aria-label", "第 " + (position + 1) + " 題" + (wrong ? "，待重練" : answers[i] ? "，已完成" : ""));
         button.setAttribute("aria-current", String(i === index));
         button.addEventListener("click", () => render(i));
         return button;
@@ -150,18 +201,16 @@ function render(index, retry = false) {
         get("verdict").textContent = "正確訊號 · " + labels[question.decision];
         get("explainer").textContent = explain(question, answer);
     }
-    get("stop-field").hidden = form.elements.decision.value !== "ENTER";
+    updateStopInput();
     get("choices").disabled = !!answer;
     get("reason").readOnly = get("stop").readOnly = !!answer;
     get("submit").hidden = !!answer;
     get("feedback").hidden = !answer;
-    get("next").hidden = !answer || index === questions.length - 1;
+    get("next").hidden = !answer || index === indexes.at(-1);
     drawChart(question, !!answer);
 }
 
-form.addEventListener("change", () => {
-    get("stop-field").hidden = form.elements.decision.value !== "ENTER";
-});
+form.addEventListener("change", updateStopInput);
 form.addEventListener("submit", event => {
     event.preventDefault();
     if ((!retrying && answers[current]) || !form.elements.decision.value) return;
@@ -179,11 +228,19 @@ get("review").addEventListener("click", () => {
         render(current);
         return;
     }
-    const firstWrong = questions.findIndex((question, i) => isWrong(question, answers[i]));
-    if (firstWrong !== -1) render(firstWrong, true);
+    const firstWrong = indexByGroup(topicOf(questions[current])).find(i => isWrong(questions[i], answers[i]));
+    if (firstWrong !== undefined) render(firstWrong, true);
 });
-get("next").addEventListener("click", () => render(current + 1));
+get("next").addEventListener("click", () => {
+    const indexes = indexByGroup(topicOf(questions[current]));
+    const next = indexes[indexes.indexOf(current) + 1];
+    if (next !== undefined) render(next);
+});
+for (const button of get("groups").querySelectorAll("button")) {
+    button.addEventListener("click", () => render(indexByGroup(button.dataset.group)[0]));
+}
 get("overlays").addEventListener("change", () => drawChart(questions[current], !retrying && !!answers[current]));
 new ResizeObserver(() => drawChart(questions[current], !retrying && !!answers[current])).observe(get("chart"));
-render(0);
+const initialGroup = new URLSearchParams(location.search).get("group");
+render(indexByGroup(initialGroup)[0] ?? 0);
 
