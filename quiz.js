@@ -31,6 +31,10 @@ let current = 0;
 let retrying = false;
 let selectedCandle = null;
 let chartGeometry = null;
+let reviewQueue = [];
+let reviewTimer = null;
+const REVIEW_DELAY_MS = 8000;
+const atrText = value => price(value,2);
 const topicOf = question => question.group || "original";
 const indexByGroup = topic => questions.flatMap((question, i) => topicOf(question) === topic ? [i] : []);
 const price = (value, precision = 2) => value.toLocaleString("en-US", {maximumFractionDigits: precision});
@@ -115,13 +119,14 @@ function drawChart(question, revealed) {
     const selected = new Set(Array.from(get("overlays").querySelectorAll(":checked"), box => box.value));
     const showAtr = selected.has("atr");
     const left = 12, right = width - 58, top = 16, bottom = height - (showAtr ? 109 : 30);
+    const stop = revealed && question.decision === "ENTER" ? question.stop : null;
     const step = (right - left) / rows.length;
     chartGeometry = {left, right, top, bottom, step, rows};
     const lineColors = {ceiling: "#f2d284", floor: "#f3a6e2", sma: "#80c9fa", atr: "#b7a3ff"};
     const overlays = ["ceiling", "floor", "sma"].filter(key => selected.has(key));
     const levels = overlays.flatMap(key => question.indicators[key].slice(0, rows.length));
-    let low = Math.min(...levels, ...rows.map(row => row[3]));
-    let high = Math.max(...levels, ...rows.map(row => row[2]));
+    let low = Math.min(...levels, ...rows.map(row => row[3]), stop ?? Infinity);
+    let high = Math.max(...levels, ...rows.map(row => row[2]), stop ?? -Infinity);
     function line(values, projectY, color) {
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.3;
@@ -143,8 +148,10 @@ function drawChart(question, revealed) {
         ctx.fillRect(left + cutoff * step, top, right - left - cutoff * step, bottom - top);
     }
     ctx.font = "11px system-ui";
-    for (let tick = 0; tick <= 4; tick++) {
-        const value = low + tick * (high - low) / 4;
+    const roughTick = Math.max(1,(high-low)/4);
+    const magnitude = Math.max(1,10 ** Math.floor(Math.log10(roughTick)));
+    const tickSize = Math.ceil(roughTick/magnitude) * magnitude;
+    for (let value = Math.ceil(low/tickSize)*tickSize; value <= high; value += tickSize) {
         ctx.strokeStyle = "#273844";
         ctx.beginPath();
         ctx.moveTo(left, y(value)); ctx.lineTo(right, y(value)); ctx.stroke();
@@ -163,7 +170,7 @@ function drawChart(question, revealed) {
         line(values, atrY, lineColors.atr);
         ctx.fillStyle = lineColors.atr;
         ctx.fillText("ATR14", right + 3, bottom + 27);
-        ctx.fillText(number(values.at(-1)), right + 3, bottom + 44);
+        ctx.fillText(atrText(question.atr), right + 3, bottom + 44);
     }
     rows.forEach(([date, open, highPrice, lowPrice, close], index) => {
         const center = left + (index + .5) * step;
@@ -177,6 +184,19 @@ function drawChart(question, revealed) {
             ctx.fillText(date.slice(5), Math.min(center, right - 27), height - 10);
         }
     });
+    if (stop !== null) {
+        ctx.strokeStyle = "#ffa56b";
+        ctx.setLineDash([5,4]);
+        ctx.beginPath(); ctx.moveTo(left + cutoff*step,y(stop)); ctx.lineTo(right,y(stop)); ctx.stroke();
+        ctx.setLineDash([]);
+        const hit = question.future.findIndex(row => row[3] <= stop);
+        if (hit !== -1) {
+            ctx.fillStyle = "#ffa56b";
+            ctx.beginPath();
+            ctx.arc(left+(cutoff+hit+.5)*step,y(stop),4,0,2*Math.PI);
+            ctx.fill();
+        }
+    }
     if (selectedCandle !== null && selectedCandle < rows.length) {
         const x = left + (selectedCandle + .5) * step;
         ctx.strokeStyle = "#ebf2f5";
@@ -225,11 +245,17 @@ function explainMixed(question) {
     const extreme = crossesHigh ? high : low;
     const lastClose = question.future.at(-1)[4];
     const change = ((lastClose / close - 1) * 100).toFixed(2);
+    const detail = question.decision === "NEITHER"
+        ? "② 今日最高 " + price(high,8) + " " + comparison(high,ceiling) +
+            " 前高，最低 " + price(low,8) + " " + comparison(low,floor) +
+            " 前低，收盤 " + price(close,8) + " 位於區間內。"
+        : "② 今日" + (crossesHigh ? "最高 " : "最低 ") + price(extreme,8) + " " +
+            comparison(extreme,level) + " " + threshold + "；收盤 " + price(close,8) +
+            " " + comparison(close,level) + " " + threshold + "。";
     return [
         "① 前 20 根日 K 的高點是 " + price(ceiling,8) + "、低點是 " + price(floor,8) + "，都不含今天。",
-        "② 今日" + (crossesHigh ? "最高 " : "最低 ") + price(extreme,8) + " " + comparison(extreme,level) +
-            " " + threshold + "；收盤 " + price(close,8) + " " + comparison(close,level) + " " + threshold + "。",
-        "③ " + reason[question.decision],
+        detail,
+        "③ " + (question.decision === "NEITHER" ? "未越過前高或前低，判定兩者皆非。" : reason[question.decision]),
         "後續 " + question.future.length + " 根日 K 最後收盤 " + number(lastClose) +
             "，相對決策日收盤變動 " + (Number(change) > 0 ? "+" : "") + change + "%。"
     ].join("\n");
@@ -240,7 +266,7 @@ function renderChoices(topic) {
     const fieldset = get("choices");
     const legend = document.createElement("legend");
     legend.textContent = pattern ? "選擇 K 線型態" : "選擇訊號";
-    const options = topic === "mixed" ? ["SWEEP","LOW_SWEEP","BREAKOUT","BREAKDOWN"] :
+    const options = topic === "mixed" ? ["SWEEP","LOW_SWEEP","BREAKOUT","BREAKDOWN","NEITHER"] :
         pattern ? ["BREAKOUT","SWEEP","NEITHER"] : ["ENTER","HOLD","EXIT"];
     fieldset.replaceChildren(legend, ...options.map(value => {
         const label = document.createElement("label");
@@ -270,7 +296,58 @@ function explain(question, answer) {
     return "收盤未滿足原版 B 的進場條件，維持空倉。";
 }
 
+function choiceLabel(topic, value) {
+    return topic === "mixed" && value === "SWEEP" ? "掃前高" : labels[value];
+}
+
+function stopOutcome(question, revealed) {
+    const output = get("stop-outcome");
+    output.hidden = !revealed || question.decision !== "ENTER";
+    output.textContent = "";
+    if (output.hidden) return;
+    const hit = question.future.find(row=>row[3] <= question.stop);
+    const count = question.future.length;
+    output.textContent = "橘色虛線為初始停損 " + price(question.stop) + " USDT。後續 " + count +
+        " 根日 K" + (hit ? "於 " + hit[0] + " UTC 首次觸及（當日最低 " + price(hit[3],8) + "）。" :
+            "均未觸及。") + (count < 10 ? "這題只有 " + count + " 根後續 K 線。" : "") +
+        "以日線最低價判讀觸及，實際委託成交另看成交資料。";
+}
+
+function clearReviewTimer() {
+    clearTimeout(reviewTimer);
+    reviewTimer = null;
+}
+function hideReviewControls() {
+    clearReviewTimer();
+    get("review-controls").hidden = true;
+}
+function leaveReview() {
+    hideReviewControls();
+    reviewQueue = [];
+}
+function scrollToChart() {
+    if (window.matchMedia("(max-width: 800px)").matches) {
+        get("chart").scrollIntoView({block:"start",behavior:"instant"});
+    }
+}
+function nextReviewQuestion() {
+    hideReviewControls();
+    const next = reviewQueue.shift();
+    if (next === undefined) return;
+    render(next,true);
+    scrollToChart();
+}
+function prepareReviewAdvance() {
+    if (!reviewQueue.length) return;
+    get("next").hidden = true;
+    get("review-controls").hidden = false;
+    get("pause-review").hidden = false;
+    get("review-countdown").textContent = "8 秒後跳到下一個錯題，可暫停閱讀。";
+    reviewTimer = setTimeout(nextReviewQuestion,REVIEW_DELAY_MS);
+}
+
 function render(index, retry = false) {
+    hideReviewControls();
     current = index;
     retrying = retry;
     const question = questions[index];
@@ -314,7 +391,7 @@ function render(index, retry = false) {
     get("yesterday-close").textContent = price(previous[4],8);
     get("yesterday-high").textContent = price(Math.max(...question.lookback.slice(-22,-2).map(row=>row[2])),8);
     get("threshold").textContent = mixed ? price(question.ceiling,8) : number(question.position ? question.floor : question.ceiling);
-    get("atr").textContent = price(question.atr, topic === "b-intro" ? 6 : 2);
+    get("atr").textContent = atrText(question.atr);
     get("questions").replaceChildren(...indexes.map((i, position) => {
         const button = document.createElement("button");
         const wrong = isWrong(questions[i], answerFor(i));
@@ -322,7 +399,7 @@ function render(index, retry = false) {
         button.textContent = String(position + 1).padStart(2, "0");
         button.setAttribute("aria-label", "第 " + (position + 1) + " 題" + (wrong ? "，待重練" : answerFor(i) ? "，已完成" : ""));
         button.setAttribute("aria-current", String(i === index));
-        button.addEventListener("click", () => render(i));
+        button.addEventListener("click", () => { leaveReview(); render(i); });
         return button;
     }));
     form.reset();
@@ -331,10 +408,14 @@ function render(index, retry = false) {
         get("reason").value = answer.reason;
         get("stop").value = answer.stop;
         get("verdict").className = isWrong(question, answer) ? "wrong" : "";
-        get("verdict").textContent = answer.decision === question.decision && stopOutsideTolerance(question, answer)
-            ? stopFeedback(question, answer)
-            : (pattern ? "正確型態 · " : "正確訊號 · ") +
-                (mixed && question.decision === "SWEEP" ? "掃前高" : labels[question.decision]);
+        const correct = choiceLabel(topic,question.decision);
+        if (answer.decision !== question.decision) {
+            get("verdict").textContent = "答錯：你選 " + (choiceLabel(topic,answer.decision) || "未辨識") + "，正確是 " + correct;
+        } else if (stopOutsideTolerance(question,answer)) {
+            get("verdict").textContent = stopFeedback(question,answer);
+        } else {
+            get("verdict").textContent = "答對：" + correct;
+        }
         get("explainer").textContent = explain(question, answer);
     }
     updateStopInput();
@@ -343,6 +424,11 @@ function render(index, retry = false) {
     get("submit").hidden = !!answer;
     get("feedback").hidden = !answer;
     get("next").hidden = !answer || index === indexes.at(-1);
+    const score = get("group-score");
+    score.hidden = retry || !indexes.every(i=>answerFor(i));
+    score.textContent = score.hidden ? "" : "本題組總分 " + indexes.filter(i=>!isWrong(questions[i],answerFor(i))).length +
+        "／" + indexes.length + "。總分依每題最近一次作答計算。";
+    stopOutcome(question, !!answer);
     drawChart(question, !!answer);
 }
 
@@ -350,6 +436,7 @@ form.addEventListener("change", updateStopInput);
 form.addEventListener("submit", event => {
     event.preventDefault();
     if ((!retrying && answerFor(current)) || !form.elements.decision.value) return;
+    const wasRetry = retrying;
     const decision = form.elements.decision.value;
     answers[questions[current].id] = {
         decision,
@@ -358,22 +445,30 @@ form.addEventListener("submit", event => {
     };
     try { localStorage.setItem(scoreKey, JSON.stringify(answers)); } catch (_) {}
     render(current);
+    if (wasRetry) prepareReviewAdvance();
 });
+get("pause-review").addEventListener("click",()=>{
+    clearReviewTimer();
+    get("pause-review").hidden = true;
+    get("review-countdown").textContent = "已暫停。";
+});
+get("next-review").addEventListener("click",nextReviewQuestion);
 get("review").addEventListener("click", () => {
     if (retrying) {
+        leaveReview();
         render(current);
         return;
     }
-    const firstWrong = indexByGroup(topicOf(questions[current])).find(i => isWrong(questions[i], answerFor(i)));
-    if (firstWrong !== undefined) render(firstWrong, true);
+    reviewQueue = indexByGroup(topicOf(questions[current])).filter(i => isWrong(questions[i], answerFor(i)));
+    nextReviewQuestion();
 });
 get("next").addEventListener("click", () => {
     const indexes = indexByGroup(topicOf(questions[current]));
     const next = indexes[indexes.indexOf(current) + 1];
-    if (next !== undefined) render(next);
+    if (next !== undefined) { leaveReview(); render(next); scrollToChart(); }
 });
 for (const button of get("groups").querySelectorAll("button")) {
-    button.addEventListener("click", () => render(indexByGroup(button.dataset.group)[0]));
+    button.addEventListener("click", () => { leaveReview(); render(indexByGroup(button.dataset.group)[0]); });
 }
 get("overlays").addEventListener("change", () => drawChart(questions[current], !retrying && !!answerFor(current)));
 new ResizeObserver(() => drawChart(questions[current], !retrying && !!answerFor(current))).observe(get("chart"));

@@ -18,7 +18,7 @@ canvas:focus-visible{outline:2px solid var(--accent)}#candle-info{font-size:13px
 input[type=number],textarea{width:100%;font:inherit;margin-top:4px;padding:8px;color:var(--ink);border:1px solid var(--line);border-radius:7px;background:#101a22}textarea{resize:vertical}
 .primary,.secondary{border:0;border-radius:8px;padding:9px 13px;font-weight:650}.primary{background:var(--accent);color:#10231d}.secondary{background:#283844;color:var(--ink)}.actions{margin-top:14px;justify-content:flex-start}#feedback{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px}#verdict{display:block;color:var(--accent)}#verdict.wrong{color:var(--red)}#explainer{margin-top:5px}
 footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!important}
-@media(max-width:800px){.layout{grid-template-columns:1fr}canvas{height:290px}.card{padding:13px}}
+@media(max-width:800px){.layout{grid-template-columns:1fr}canvas{height:290px}.card{padding:13px}.series{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .series.two-thresholds{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style>
 <script src="questions.js?v=7" defer></script>
@@ -62,9 +62,15 @@ footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!i
 <label class="field">寫下理由（選填）<textarea id="reason" rows="2" maxlength="300"></textarea></label>
 <div class="actions"><button class="primary" id="submit">交卷</button><button class="secondary" type="button" id="next" hidden>下一題</button></div>
 </form>
+<p id="group-score" role="status" hidden></p>
+<div class="actions" id="review-controls" hidden>
+<p id="review-countdown" class="muted" role="status"></p>
+<button class="secondary" id="pause-review" type="button">暫停跳題</button>
+<button class="secondary" id="next-review" type="button">下一個錯題</button>
+</div>
 <p id="review-note" class="muted" role="status" hidden>錯題重練中。後續走勢已收起。</p>
 <p id="reveal-note" class="muted" role="status" hidden></p>
-<div id="feedback" hidden aria-live="polite"><strong id="verdict"></strong><p id="explainer" style="white-space:pre-line"></p></div>
+<div id="feedback" hidden aria-live="polite"><strong id="verdict"></strong><p id="explainer" style="white-space:pre-line"></p><p id="stop-outcome" class="muted" hidden></p></div>
 </section></div>
 <footer>題目取自本機 OKX 模擬盤歷史日線。持倉狀態為題目設定，日期採 UTC。作答只保存在這台裝置的瀏覽器。</footer>
 </main></body></html>
