@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 367" role="img" aria-labelledby="title"><rect width="860" height="367" fill="#101820" rx="14"/>
+<title id="title">擺動點要等右側三根收完</title>
+<g font-family="Microsoft JhengHei, Arial, sans-serif">
+<text x="24.00" y="30.00" fill="#f1f6f8" font-size="20">擺動點要等右側三根收完</text>
+<text x="24.00" y="54.00" fill="#9db4c0" font-size="13">低點 09/02 → 09/05 確認；高點 09/03 → 09/06 確認。</text>
+<line x1="24" x2="730" y1="313.00" y2="313.00" stroke="#263540"/>
+<text x="744.00" y="317.00" fill="#9db4c0" font-size="12">76,747</text>
+<line x1="24" x2="730" y1="258.50" y2="258.50" stroke="#263540"/>
+<text x="744.00" y="262.50" fill="#9db4c0" font-size="12">78,128</text>
+<line x1="24" x2="730" y1="204.00" y2="204.00" stroke="#263540"/>
+<text x="744.00" y="208.00" fill="#9db4c0" font-size="12">79,509</text>
+<line x1="24" x2="730" y1="149.50" y2="149.50" stroke="#263540"/>
+<text x="744.00" y="153.50" fill="#9db4c0" font-size="12">80,890</text>
+<line x1="24" x2="730" y1="95.00" y2="95.00" stroke="#263540"/>
+<text x="744.00" y="99.00" fill="#9db4c0" font-size="12">82,272</text>
+<line x1="51.15" x2="51.15" y1="128.85" y2="307.12" stroke="#ea9090"/>
+<rect x="37.03" y="174.65" width="28.24" height="95.05" fill="#ea9090"/>
+<text x="38.15" y="339.00" fill="#9db4c0" font-size="12">08-28</text>
+<line x1="105.46" x2="105.46" y1="248.64" y2="289.88" stroke="#74d5b7"/>
+<rect x="91.34" y="254.29" width="28.24" height="15.41" fill="#74d5b7"/>
+<line x1="159.77" x2="159.77" y1="206.54" y2="299.73" stroke="#ea9090"/>
+<rect x="145.65" y="254.31" width="28.24" height="20.37" fill="#ea9090"/>
+<line x1="214.08" x2="214.08" y1="212.38" y2="288.96" stroke="#74d5b7"/>
+<rect x="199.96" y="240.60" width="28.24" height="35.02" fill="#74d5b7"/>
+<line x1="268.38" x2="268.38" y1="215.44" y2="300.72" stroke="#ea9090"/>
+<rect x="254.26" y="240.58" width="28.24" height="60.13" fill="#ea9090"/>
+<text x="255.38" y="339.00" fill="#9db4c0" font-size="12">09-01</text>
+<line x1="322.69" x2="322.69" y1="235.72" y2="313.00" stroke="#74d5b7"/>
+<rect x="308.57" y="289.55" width="28.24" height="6.91" fill="#74d5b7"/>
+<line x1="377.00" x2="377.00" y1="95.00" y2="308.78" stroke="#74d5b7"/>
+<rect x="362.88" y="134.57" width="28.24" height="155.00" fill="#74d5b7"/>
+<line x1="431.31" x2="431.31" y1="115.58" y2="200.52" stroke="#ea9090"/>
+<rect x="417.19" y="134.89" width="28.24" height="58.06" fill="#ea9090"/>
+<line x1="485.62" x2="485.62" y1="155.43" y2="204.38" stroke="#74d5b7"/>
+<rect x="471.50" y="188.35" width="28.24" height="4.60" fill="#74d5b7"/>
+<text x="472.62" y="339.00" fill="#9db4c0" font-size="12">09-05</text>
+<line x1="539.92" x2="539.92" y1="158.95" y2="194.51" stroke="#74d5b7"/>
+<rect x="525.80" y="167.34" width="28.24" height="21.01" fill="#74d5b7"/>
+<line x1="594.23" x2="594.23" y1="153.12" y2="217.53" stroke="#ea9090"/>
+<rect x="580.11" y="167.34" width="28.24" height="44.54" fill="#ea9090"/>
+<line x1="648.54" x2="648.54" y1="200.52" y2="260.66" stroke="#ea9090"/>
+<rect x="634.42" y="211.88" width="28.24" height="33.58" fill="#ea9090"/>
+<line x1="702.85" x2="702.85" y1="160.96" y2="245.43" stroke="#74d5b7"/>
+<rect x="688.73" y="238.74" width="28.24" height="4.06" fill="#74d5b7"/>
+<text x="689.85" y="339.00" fill="#9db4c0" font-size="12">09-09</text>
+<circle cx="322.69" cy="313.00" r="4" fill="#9cd7fd"/>
+<text x="305.69" y="321.00" fill="#9cd7fd" font-size="12">擺動低</text>
+<circle cx="377.00" cy="95.00" r="4" fill="#9cd7fd"/>
+<text x="360.00" y="94.00" fill="#9cd7fd" font-size="12">擺動高</text>
+<circle cx="485.62" cy="188.35" r="4" fill="#f4ce87"/>
+<text x="468.62" y="179.35" fill="#f4ce87" font-size="12">低點確認</text>
+<circle cx="539.92" cy="167.34" r="4" fill="#f4ce87"/>
+<text x="522.92" y="158.34" fill="#f4ce87" font-size="12">高點確認</text>
+<text x="744.00" y="340.00" fill="#9db4c0" font-size="11">UTC · USDT</text>
+</g></svg>
