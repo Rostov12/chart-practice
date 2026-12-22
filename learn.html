@@ -11,12 +11,25 @@ section{background:var(--card);border:1px solid var(--line);padding:clamp(14px,3
 form label{display:block;padding:4px 0}input{font:inherit;accent-color:var(--accent)}input[type=number]{width:100%;max-width:220px;border:1px solid var(--line);border-radius:6px;padding:7px;background:#101a22}
 button{font:inherit;font-weight:650;color:#10231d;background:var(--accent);padding:8px 13px;border:0;border-radius:7px;margin:8px 0;cursor:pointer}
 output{display:block;color:var(--accent)}footer{color:var(--muted);font-size:14px}
+.lesson-chart{margin:0 0 11px}.lesson-chart canvas{display:block;width:100%;height:145px;background:#101a22;border-radius:8px}.lesson-chart figcaption{font-size:13px;color:var(--muted);margin-top:5px} .study-route ol{padding-left:23px}.study-route li{margin:4px 0}
 </style>
-<script src="lessons.js?v=2" defer></script>
+<script src="lessons.js?v=3" defer></script>
 </head><body><main>
 <header><h1>指標教學</h1><a href="index.html">回 K 線盲測</a></header>
 <nav aria-label="教學目錄"><a href="#atr">ATR14</a><a href="#sma">SMA20</a><a href="#range">前期高低點</a><a href="#rsi">RSI14</a><a href="#macd">MACD</a><a href="#volume">成交量</a></nav>
 <div style="margin-bottom:14px"><button id="lesson-review" type="button" aria-pressed="false">錯題重練</button> <span id="lesson-status" role="status"></span></div>
+<section class="study-route" aria-labelledby="study-route">
+<h2 id="study-route">照原版 B 的看盤順序練</h2>
+<ol>
+<li><a href="#range">前期高低點</a>：先分清楚空倉看前 20 日高點、持倉看前 10 日低點，以及盤中越線與收盤突破的差別。</li>
+<li><a href="#atr">ATR14</a>：出現進場訊號，再練習用收盤減 2 倍 ATR 算初始停損。</li>
+<li><a href="#sma">SMA20</a>：學會看價格相對均線的位置與均線方向。</li>
+<li><a href="#volume">成交量</a>：把突破當天的量與同週期的近期均量相比。</li>
+<li><a href="#rsi">RSI14</a>：判讀漲跌動能及常用區間。</li>
+<li><a href="#macd">MACD</a>：最後練習分辨兩線交叉、零軸和柱狀圖。</li>
+</ol>
+<p>前兩項是原版 B 的判斷與風控流程。其餘四項用於讀圖和複盤。</p>
+</section>
 <section id="atr">
 <h2>ATR14 量波動</h2>
 <p>先算每根 K 線的真實波幅 TR。取「今日高低差」、「今日最高與昨收的絕對差」、「今日最低與昨收的絕對差」三者中的最大值。這樣也會計入跳空造成的波幅。</p>
