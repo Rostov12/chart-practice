@@ -19,9 +19,10 @@ input[type=number],textarea{width:100%;font:inherit;margin-top:4px;padding:8px;c
 .primary,.secondary{border:0;border-radius:8px;padding:9px 13px;font-weight:650}.primary{background:var(--accent);color:#10231d}.secondary{background:#283844;color:var(--ink)}.actions{margin-top:14px;justify-content:flex-start}#feedback{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px}#verdict{display:block;color:var(--accent)}#verdict.wrong{color:var(--red)}#explainer{margin-top:5px}
 footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!important}
 @media(max-width:800px){.layout{grid-template-columns:1fr}canvas{height:290px}.card{padding:13px}}
+.series.two-thresholds{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style>
-<script src="questions.js?v=5" defer></script>
-<script src="quiz.js?v=5" defer></script>
+<script src="questions.js?v=6" defer></script>
+<script src="quiz.js?v=6" defer></script>
 </head>
 <body><main>
 <header><div><h1>看盤練習室</h1><p class="sub">原版 B · K 線盲測</p></div><div class="navside"><a href="learn.html">指標教學</a><button type="button" id="review" class="tab" hidden>錯題重練</button><nav class="progress" id="questions" aria-label="題目"></nav></div></header>
@@ -29,19 +30,21 @@ footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!i
 <button type="button" class="tab" data-group="original">綜合盲測</button>
 <button type="button" class="tab" data-group="b-intro">前期高低點＋ATR 入門</button>
 <button type="button" class="tab" data-group="sweep">掃前高辨識</button>
+<button type="button" class="tab" data-group="mixed">BTC 掃高低混合題</button>
 </nav>
 <div class="layout">
 <section class="card" aria-label="K 線與指標">
 <div class="asset"><div><h2 id="asset"></h2><p id="date" class="muted"></p></div><span id="position" class="tag"></span></div>
 <div id="overlays" aria-label="顯示指標" style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:10px">
 <label style="color:#f2d284"><input type="checkbox" value="ceiling" checked> 前 20 日高</label>
-<label style="color:#f3a6e2"><input type="checkbox" value="floor" checked> 前 10 日低</label>
+<label style="color:#f3a6e2"><input type="checkbox" value="floor" checked> <span id="floor-overlay">前 10 日低</span></label>
 <label style="color:#80c9fa"><input type="checkbox" value="sma" checked> SMA20</label>
 <label style="color:#b7a3ff"><input type="checkbox" value="atr" checked> ATR14</label></div>
 <canvas id="chart" role="img" aria-label="題目的日線蠟燭圖"></canvas>
 <div class="series">
 <div class="number"><small>決策日收盤</small><strong id="close"></strong></div>
-<div class="number"><small>適用門檻</small><strong id="threshold"></strong></div>
+<div class="number"><small id="threshold-caption">適用門檻</small><strong id="threshold"></strong></div>
+<div class="number" id="lower-card" hidden><small>前 20 日低點</small><strong id="lower-threshold"></strong></div>
 <div class="number"><small><a href="learn.html#atr">ATR14 怎麼用？</a></small><strong id="atr"></strong></div>
 </div>
 </section>

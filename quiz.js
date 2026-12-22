@@ -5,7 +5,7 @@ const get = id => document.getElementById(id);
 const form = get("answer");
 const scoreKey = "chart-practice-v1";
 const labels = {ENTER: "進場", HOLD: "觀望／續抱", EXIT: "出場",
-    BREAKOUT: "收盤突破", SWEEP: "盤中突破後跌回", NEITHER: "兩者皆非"};
+    BREAKOUT: "收盤突破", SWEEP: "盤中突破後跌回", NEITHER: "兩者皆非", LOW_SWEEP: "掃前低", BREAKDOWN: "收盤跌破"};
 const number = value => value.toLocaleString("en-US", {maximumFractionDigits: 2});
 let answers = {};
 try {
@@ -168,11 +168,39 @@ function explainSweep(question) {
     ].join("\n");
 }
 
-function renderChoices(sweep) {
+function explainMixed(question) {
+    const [, , high, low, close] = question.lookback.at(-1);
+    const {ceiling, floor} = question;
+    const crossesHigh = question.decision === "SWEEP" || question.decision === "BREAKOUT";
+    const comparison = (a,b) => a > b ? "＞" : a < b ? "＜" : "＝";
+    const reason = {
+        SWEEP: "最高價越過前高，收盤回到前高下方，判定掃前高。",
+        LOW_SWEEP: "最低價越過前低，收盤回到前低上方，判定掃前低。",
+        BREAKOUT: "收盤仍在前高上方，判定收盤突破。",
+        BREAKDOWN: "收盤仍在前低下方，判定收盤跌破。"
+    };
+    const level = crossesHigh ? ceiling : floor;
+    const threshold = crossesHigh ? "前高" : "前低";
+    const extreme = crossesHigh ? high : low;
+    const lastClose = question.future.at(-1)[4];
+    const change = ((lastClose / close - 1) * 100).toFixed(2);
+    return [
+        "① 前 20 根日 K 的高點是 " + price(ceiling,8) + "、低點是 " + price(floor,8) + "，都不含今天。",
+        "② 今日" + (crossesHigh ? "最高 " : "最低 ") + price(extreme,8) + " " + comparison(extreme,level) +
+            " " + threshold + "；收盤 " + price(close,8) + " " + comparison(close,level) + " " + threshold + "。",
+        "③ " + reason[question.decision],
+        "後續 " + question.future.length + " 根日 K 最後收盤 " + number(lastClose) +
+            "，相對決策日收盤變動 " + (Number(change) > 0 ? "+" : "") + change + "%。"
+    ].join("\n");
+}
+
+function renderChoices(topic) {
+    const pattern = topic === "sweep" || topic === "mixed";
     const fieldset = get("choices");
     const legend = document.createElement("legend");
-    legend.textContent = sweep ? "選擇 K 線型態" : "選擇訊號";
-    const options = sweep ? ["BREAKOUT","SWEEP","NEITHER"] : ["ENTER","HOLD","EXIT"];
+    legend.textContent = pattern ? "選擇 K 線型態" : "選擇訊號";
+    const options = topic === "mixed" ? ["SWEEP","LOW_SWEEP","BREAKOUT","BREAKDOWN"] :
+        pattern ? ["BREAKOUT","SWEEP","NEITHER"] : ["ENTER","HOLD","EXIT"];
     fieldset.replaceChildren(legend, ...options.map(value => {
         const label = document.createElement("label");
         label.className = "choice";
@@ -181,12 +209,13 @@ function renderChoices(sweep) {
         input.type = "radio";
         input.value = value;
         input.required = true;
-        label.append(input, document.createTextNode(labels[value]));
+        label.append(input, document.createTextNode(topic === "mixed" && value === "SWEEP" ? "掃前高" : labels[value]));
         return label;
     }));
 }
 
 function explain(question, answer) {
+    if (question.group === "mixed") return explainMixed(question);
     if (question.group === "sweep") return explainSweep(question);
     if (question.group === "b-intro") return explainIntro(question, answer);
     if (question.decision === "ENTER") {
@@ -206,12 +235,19 @@ function render(index, retry = false) {
     const question = questions[index];
     const answer = retry ? null : answers[index];
     const topic = topicOf(question);
-    const isSweep = topic === "sweep";
-    renderChoices(isSweep);
-    get("question-title").textContent = isSweep ? "這根 K 線是哪一種？" : "這天收盤，你會怎麼判斷？";
-    get("question-instructions").textContent = isSweep
-        ? "以決策日前 20 根日 K 的最高價為基準。交卷後揭曉後續 10 根日 K。"
+    const mixed = topic === "mixed";
+    const pattern = topic === "sweep" || mixed;
+    renderChoices(topic);
+    get("question-title").textContent = pattern ? "這根 K 線是哪一種？" : "這天收盤，你會怎麼判斷？";
+    get("question-instructions").textContent = mixed
+        ? "以前 20 根完整日 K 的高低點為門檻：盤中越線後收回，還是收盤仍在門檻外？"
+        : pattern ? "以決策日前 20 根日 K 的最高價為基準。交卷後揭曉後續 10 根日 K。"
         : "依原版 B 作答。交卷後依題目資料揭曉接下來 5～10 根日 K。";
+    get("floor-overlay").textContent = mixed ? "前 20 日低" : "前 10 日低";
+    get("threshold-caption").textContent = mixed ? "前 20 日高點" : "適用門檻";
+    get("lower-card").hidden = !mixed;
+    get("lower-threshold").textContent = price(question.floor,8);
+    get("lower-card").parentElement.classList.toggle("two-thresholds",mixed);
     const indexes = indexByGroup(topic);
     const wrongCount = indexes.filter(i => isWrong(questions[i], answers[i])).length;
     for (const button of get("groups").querySelectorAll("button")) {
@@ -226,9 +262,9 @@ function render(index, retry = false) {
     reveal.textContent = answer ? "已揭曉後續 " + question.future.length + " 根日 K" : "";
     get("asset").textContent = question.symbol;
     get("date").textContent = question.lookback.at(-1)[0] + " UTC 日線";
-    get("position").textContent = isSweep ? "型態辨識" : question.position ? "已有持倉" : "目前空倉";
+    get("position").textContent = pattern ? "型態辨識" : question.position ? "已有持倉" : "目前空倉";
     get("close").textContent = number(question.lookback.at(-1)[4]);
-    get("threshold").textContent = number(question.position ? question.floor : question.ceiling);
+    get("threshold").textContent = mixed ? price(question.ceiling,8) : number(question.position ? question.floor : question.ceiling);
     get("atr").textContent = price(question.atr, topic === "b-intro" ? 6 : 2);
     get("questions").replaceChildren(...indexes.map((i, position) => {
         const button = document.createElement("button");
@@ -246,7 +282,8 @@ function render(index, retry = false) {
         get("reason").value = answer.reason;
         get("stop").value = answer.stop;
         get("verdict").className = isWrong(question, answer) ? "wrong" : "";
-        get("verdict").textContent = (isSweep ? "正確型態 · " : "正確訊號 · ") + labels[question.decision];
+        get("verdict").textContent = (pattern ? "正確型態 · " : "正確訊號 · ") +
+            (mixed && question.decision === "SWEEP" ? "掃前高" : labels[question.decision]);
         get("explainer").textContent = explain(question, answer);
     }
     updateStopInput();

@@ -46,7 +46,8 @@ output{display:block;color:var(--accent)}footer{color:var(--muted);font-size:14p
 </section>
 <section id="range">
 <h2>前期高低點看突破與出場</h2>
-<p>若最高價超過前高、收盤跌回前高下方，本練習稱為「掃前高」。收盤留在前高上方則歸為收盤突破。<a href="index.html?group=sweep">用歷史 K 線練習辨認</a></p>
+<p>若最高價超過前高、收盤跌回前高下方，本練習稱為「掃前高」。若最低價跌破前低、收盤又站回前低上方，則稱為「掃前低」。收盤留在前高上方或前低下方，分別歸為收盤突破或跌破。</p>
+<p>BTC 混合題的上下門檻都看前 20 根日 K，以便對照。原版 B 的持倉出場題繼續用前 10 日低點。<a href="index.html?group=sweep">掃前高題組</a> · <a href="index.html?group=mixed">BTC 掃高低混合題</a></p>
 <p>前 20 日高點與前 10 日低點都從今天以前的日 K 計算。原版 B 空倉時找首次收盤突破前 20 日高點；已有持倉時，收盤跌破前 10 日低點才符合策略出場訊號。</p>
 <div class="example">前 20 日最高為 102。今日盤中碰到 105、收在 101，收盤仍在突破線下方。</div>
 <form class="question" data-key="range"><fieldset><legend>已有持倉，前 10 日最低 96，今日最低 93、收盤 97。單看原版 B 的收盤出場訊號，該選哪個？</legend><label><input type="radio" name="answer" value="hold" required> 續抱，收盤仍高於 96</label><label><input type="radio" name="answer" value="exit"> 出場，因為盤中碰到 93</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
