@@ -3,18 +3,34 @@
 const questions = window.QUESTIONS;
 const get = id => document.getElementById(id);
 const form = get("answer");
-const scoreKey = "chart-practice-v1";
+const scoreKey = "chart-practice-v2";
+const legacyScoreKey = "chart-practice-v1";
+// Keep the original published order independent of any future reordering or replacements.
+const legacyIds = ["original:BTC-USDT:2026-09-21", "original:BTC-USDT:2026-09-03", "original:BTC-USDT:2026-12-04", "original:BTC-USDT:2026-12-15", "original:ETH-USDT:2026-09-21", "b-intro:BTC-USDT:2026-09-19", "b-intro:BTC-USDT:2026-08-28", "b-intro:BTC-USDT:2026-12-03", "b-intro:BTC-USDT:2026-08-21", "b-intro:BTC-USDT:2026-12-05", "b-intro:ETH-USDT:2026-08-19", "sweep:BTC-USDT:2026-08-25", "sweep:ETH-USDT:2026-08-21", "sweep:SOL-USDT:2026-12-10", "sweep:SOL-USDT:2026-09-27", "sweep:BTC-USDT:2026-08-20", "sweep:ETH-USDT:2026-12-10", "mixed:BTC-USDT:2026-08-24", "mixed:BTC-USDT:2026-11-21", "mixed:BTC-USDT:2026-08-19", "mixed:BTC-USDT:2026-11-20", "mixed:BTC-USDT:2026-11-19", "mixed:BTC-USDT:2026-11-14", "mixed:BTC-USDT:2026-07-20", "mixed:BTC-USDT:2026-07-21"];
 const labels = {ENTER: "進場", HOLD: "觀望／續抱", EXIT: "出場",
     BREAKOUT: "收盤突破", SWEEP: "盤中突破後跌回", NEITHER: "兩者皆非", LOW_SWEEP: "掃前低", BREAKDOWN: "收盤跌破"};
 const number = value => value.toLocaleString("en-US", {maximumFractionDigits: 2});
-let answers = {};
-try {
-    answers = JSON.parse(localStorage.getItem(scoreKey) || "{}") || {};
-} catch (_) {
-    // Answers remain available for this session when storage is disabled.
+function loadAnswers() {
+    try {
+        const saved = localStorage.getItem(scoreKey);
+        if (saved !== null) return JSON.parse(saved) || {};
+        const old = JSON.parse(localStorage.getItem(legacyScoreKey) || "{}") || {};
+        const migrated = {};
+        legacyIds.forEach((id, i) => {
+            if (Object.hasOwn(old, i) && old[i] && typeof old[i] === "object") migrated[id] = old[i];
+        });
+        try { localStorage.setItem(scoreKey, JSON.stringify(migrated)); } catch (_) {}
+        return migrated;
+    } catch (_) {
+        return {};
+    }
 }
+const answers = loadAnswers();
+const answerFor = i => answers[questions[i].id];
 let current = 0;
 let retrying = false;
+let selectedCandle = null;
+let chartGeometry = null;
 const topicOf = question => question.group || "original";
 const indexByGroup = topic => questions.flatMap((question, i) => topicOf(question) === topic ? [i] : []);
 const price = (value, precision = 2) => value.toLocaleString("en-US", {maximumFractionDigits: precision});
@@ -64,8 +80,25 @@ function explainIntro(question, answer) {
 function isWrong(question, answer) {
     if (!answer) return false;
     if (answer.decision !== question.decision) return true;
-    return question.decision === "ENTER" && answer.stop !== "" &&
-        Math.abs(Number(answer.stop) - Number(question.stop.toFixed(2))) >= .011;
+    return stopOutsideTolerance(question, answer);
+}
+
+function stopDifference(question, answer) {
+    return Number(answer.stop) - Number(question.stop.toFixed(2));
+}
+
+function stopOutsideTolerance(question, answer) {
+    if (question.decision !== "ENTER" || answer.stop === "" || answer.stop == null) return false;
+    const standard = Number(question.stop.toFixed(2));
+    const difference = stopDifference(question, answer);
+    return !Number.isFinite(difference) || Math.abs(difference) > standard * .0001 + 1e-9;
+}
+
+function stopFeedback(question, answer) {
+    const difference = stopDifference(question, answer);
+    if (!Number.isFinite(difference)) return "訊號正確，停損金額無法判讀";
+    return "訊號正確，停損差 " + price(Math.abs(difference)) + " USDT（" +
+        (difference > 0 ? "填高" : "填低") + "）";
 }
 
 function drawChart(question, revealed) {
@@ -83,6 +116,7 @@ function drawChart(question, revealed) {
     const showAtr = selected.has("atr");
     const left = 12, right = width - 58, top = 16, bottom = height - (showAtr ? 109 : 30);
     const step = (right - left) / rows.length;
+    chartGeometry = {left, right, top, bottom, step, rows};
     const lineColors = {ceiling: "#f2d284", floor: "#f3a6e2", sma: "#80c9fa", atr: "#b7a3ff"};
     const overlays = ["ceiling", "floor", "sma"].filter(key => selected.has(key));
     const levels = overlays.flatMap(key => question.indicators[key].slice(0, rows.length));
@@ -143,6 +177,13 @@ function drawChart(question, revealed) {
             ctx.fillText(date.slice(5), Math.min(center, right - 27), height - 10);
         }
     });
+    if (selectedCandle !== null && selectedCandle < rows.length) {
+        const x = left + (selectedCandle + .5) * step;
+        ctx.strokeStyle = "#ebf2f5";
+        ctx.setLineDash([3,3]);
+        ctx.beginPath(); ctx.moveTo(x,top); ctx.lineTo(x,bottom); ctx.stroke();
+        ctx.setLineDash([]);
+    }
     chart.setAttribute("aria-label", question.symbol + (revealed ? (" 日線，含交卷後 " + question.future.length + " 根") : " 日線，只到決策日"));
 }
 
@@ -221,7 +262,7 @@ function explain(question, answer) {
     if (question.decision === "ENTER") {
         const stop = Number((question.stop).toFixed(2));
         const submitted = answer.stop === "" ? "" :
-            (Math.abs(Number(answer.stop) - stop) < .011 ? "你的停損計算正確。" : "你的停損是 " + number(Number(answer.stop)) + "。");
+            (!stopOutsideTolerance(question, answer) ? "你的停損計算正確。" : "你的停損是 " + number(Number(answer.stop)) + "。");
         return "收盤首次突破前 20 日高點。初始停損為收盤減 2 × ATR14，得到 " + number(stop) + " USDT。" + submitted;
     }
     if (question.decision === "EXIT") return "題目已有持倉。收盤低於前 10 日最低點，符合出場條件。";
@@ -233,7 +274,9 @@ function render(index, retry = false) {
     current = index;
     retrying = retry;
     const question = questions[index];
-    const answer = retry ? null : answers[index];
+    const answer = retry ? null : answerFor(index);
+    selectedCandle = null;
+    get("candle-info").textContent = "點按 K 棒查看 OHLC，也可用左右方向鍵。";
     const topic = topicOf(question);
     const mixed = topic === "mixed";
     const pattern = topic === "sweep" || mixed;
@@ -249,7 +292,7 @@ function render(index, retry = false) {
     get("lower-threshold").textContent = price(question.floor,8);
     get("lower-card").parentElement.classList.toggle("two-thresholds",mixed);
     const indexes = indexByGroup(topic);
-    const wrongCount = indexes.filter(i => isWrong(questions[i], answers[i])).length;
+    const wrongCount = indexes.filter(i => isWrong(questions[i], answerFor(i))).length;
     for (const button of get("groups").querySelectorAll("button")) {
         button.setAttribute("aria-current", String(button.dataset.group === topic));
     }
@@ -263,15 +306,21 @@ function render(index, retry = false) {
     get("asset").textContent = question.symbol;
     get("date").textContent = question.lookback.at(-1)[0] + " UTC 日線";
     get("position").textContent = pattern ? "型態辨識" : question.position ? "已有持倉" : "目前空倉";
-    get("close").textContent = number(question.lookback.at(-1)[4]);
+    const last = question.lookback.at(-1);
+    const previous = question.lookback.at(-2);
+    get("close").textContent = price(last[4],8);
+    get("day-range").textContent = price(last[2],8) + " ／ " + price(last[3],8);
+    get("yesterday-card").hidden = get("prior-high-card").hidden = pattern;
+    get("yesterday-close").textContent = price(previous[4],8);
+    get("yesterday-high").textContent = price(Math.max(...question.lookback.slice(-22,-2).map(row=>row[2])),8);
     get("threshold").textContent = mixed ? price(question.ceiling,8) : number(question.position ? question.floor : question.ceiling);
     get("atr").textContent = price(question.atr, topic === "b-intro" ? 6 : 2);
     get("questions").replaceChildren(...indexes.map((i, position) => {
         const button = document.createElement("button");
-        const wrong = isWrong(questions[i], answers[i]);
-        button.className = "tab" + (answers[i] && !wrong ? " done" : "");
+        const wrong = isWrong(questions[i], answerFor(i));
+        button.className = "tab" + (answerFor(i) && !wrong ? " done" : "");
         button.textContent = String(position + 1).padStart(2, "0");
-        button.setAttribute("aria-label", "第 " + (position + 1) + " 題" + (wrong ? "，待重練" : answers[i] ? "，已完成" : ""));
+        button.setAttribute("aria-label", "第 " + (position + 1) + " 題" + (wrong ? "，待重練" : answerFor(i) ? "，已完成" : ""));
         button.setAttribute("aria-current", String(i === index));
         button.addEventListener("click", () => render(i));
         return button;
@@ -282,8 +331,10 @@ function render(index, retry = false) {
         get("reason").value = answer.reason;
         get("stop").value = answer.stop;
         get("verdict").className = isWrong(question, answer) ? "wrong" : "";
-        get("verdict").textContent = (pattern ? "正確型態 · " : "正確訊號 · ") +
-            (mixed && question.decision === "SWEEP" ? "掃前高" : labels[question.decision]);
+        get("verdict").textContent = answer.decision === question.decision && stopOutsideTolerance(question, answer)
+            ? stopFeedback(question, answer)
+            : (pattern ? "正確型態 · " : "正確訊號 · ") +
+                (mixed && question.decision === "SWEEP" ? "掃前高" : labels[question.decision]);
         get("explainer").textContent = explain(question, answer);
     }
     updateStopInput();
@@ -298,9 +349,9 @@ function render(index, retry = false) {
 form.addEventListener("change", updateStopInput);
 form.addEventListener("submit", event => {
     event.preventDefault();
-    if ((!retrying && answers[current]) || !form.elements.decision.value) return;
+    if ((!retrying && answerFor(current)) || !form.elements.decision.value) return;
     const decision = form.elements.decision.value;
-    answers[current] = {
+    answers[questions[current].id] = {
         decision,
         reason: get("reason").value.trim(),
         stop: decision === "ENTER" ? get("stop").value : ""
@@ -313,7 +364,7 @@ get("review").addEventListener("click", () => {
         render(current);
         return;
     }
-    const firstWrong = indexByGroup(topicOf(questions[current])).find(i => isWrong(questions[i], answers[i]));
+    const firstWrong = indexByGroup(topicOf(questions[current])).find(i => isWrong(questions[i], answerFor(i)));
     if (firstWrong !== undefined) render(firstWrong, true);
 });
 get("next").addEventListener("click", () => {
@@ -324,8 +375,31 @@ get("next").addEventListener("click", () => {
 for (const button of get("groups").querySelectorAll("button")) {
     button.addEventListener("click", () => render(indexByGroup(button.dataset.group)[0]));
 }
-get("overlays").addEventListener("change", () => drawChart(questions[current], !retrying && !!answers[current]));
-new ResizeObserver(() => drawChart(questions[current], !retrying && !!answers[current])).observe(get("chart"));
+get("overlays").addEventListener("change", () => drawChart(questions[current], !retrying && !!answerFor(current)));
+new ResizeObserver(() => drawChart(questions[current], !retrying && !!answerFor(current))).observe(get("chart"));
+function showCandle(index) {
+    const row = chartGeometry?.rows[index];
+    if (!row) return;
+    selectedCandle = index;
+    const [date,open,high,low,close] = row;
+    get("candle-info").textContent = date + " UTC｜開 " + price(open,8) + "｜高 " + price(high,8) +
+        "｜低 " + price(low,8) + "｜收 " + price(close,8);
+    drawChart(questions[current], !retrying && !!answerFor(current));
+}
+get("chart").addEventListener("click", event => {
+    if (!chartGeometry) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    const {left,right,top,bottom,step} = chartGeometry;
+    if (x >= left && x < right && y >= top && y <= bottom) showCandle(Math.floor((x-left)/step));
+});
+get("chart").addEventListener("keydown", event => {
+    if (!chartGeometry || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const last = chartGeometry.rows.length - 1;
+    const index = selectedCandle === null ? last : selectedCandle + (event.key === "ArrowLeft" ? -1 : 1);
+    showCandle(Math.max(0,Math.min(last,index)));
+});
 const initialGroup = new URLSearchParams(location.search).get("group");
 render(indexByGroup(initialGroup)[0] ?? 0);
 
