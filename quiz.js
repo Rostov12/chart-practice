@@ -13,6 +13,14 @@ try {
     // Answers remain available for this session when storage is disabled.
 }
 let current = 0;
+let retrying = false;
+
+function isWrong(question, answer) {
+    if (!answer) return false;
+    if (answer.decision !== question.decision) return true;
+    return question.decision === "ENTER" && answer.stop !== "" &&
+        Math.abs(Number(answer.stop) - Number(question.stop.toFixed(2))) >= .011;
+}
 
 function drawChart(question, revealed) {
     const chart = get("chart");
@@ -89,7 +97,7 @@ function drawChart(question, revealed) {
             ctx.fillText(date.slice(5), Math.min(center, right - 27), height - 10);
         }
     });
-    chart.setAttribute("aria-label", question.symbol + (revealed ? " 日線，含交卷後的五天" : " 日線，只到決策日"));
+    chart.setAttribute("aria-label", question.symbol + (revealed ? (" 日線，含交卷後 " + question.future.length + " 根") : " 日線，只到決策日"));
 }
 
 function explain(question, answer) {
@@ -104,10 +112,19 @@ function explain(question, answer) {
     return "收盤未滿足原版 B 的進場條件，維持空倉。";
 }
 
-function render(index) {
+function render(index, retry = false) {
     current = index;
+    retrying = retry;
     const question = questions[index];
-    const answer = answers[index];
+    const answer = retry ? null : answers[index];
+    const wrongCount = questions.filter((q, i) => isWrong(q, answers[i])).length;
+    const review = get("review");
+    review.hidden = wrongCount === 0 && !retry;
+    review.textContent = retry ? "返回原作答" : "錯題重練（" + wrongCount + "）";
+    get("review-note").hidden = !retry;
+    const reveal = get("reveal-note");
+    reveal.hidden = !answer;
+    reveal.textContent = answer ? "已揭曉後續 " + question.future.length + " 根日 K" : "";
     get("asset").textContent = question.symbol;
     get("date").textContent = question.lookback.at(-1)[0] + " UTC 日線";
     get("position").textContent = question.position ? "已有持倉" : "目前空倉";
@@ -116,9 +133,10 @@ function render(index) {
     get("atr").textContent = number(question.atr);
     get("questions").replaceChildren(...questions.map((_, i) => {
         const button = document.createElement("button");
-        button.className = "tab" + (answers[i] ? " done" : "");
+        const wrong = isWrong(questions[i], answers[i]);
+        button.className = "tab" + (answers[i] && !wrong ? " done" : "");
         button.textContent = String(i + 1).padStart(2, "0");
-        button.setAttribute("aria-label", "第 " + (i + 1) + " 題" + (answers[i] ? "，已完成" : ""));
+        button.setAttribute("aria-label", "第 " + (i + 1) + " 題" + (wrong ? "，待重練" : answers[i] ? "，已完成" : ""));
         button.setAttribute("aria-current", String(i === index));
         button.addEventListener("click", () => render(i));
         return button;
@@ -128,7 +146,7 @@ function render(index) {
         form.elements.decision.value = answer.decision;
         get("reason").value = answer.reason;
         get("stop").value = answer.stop;
-        get("verdict").className = answer.decision === question.decision ? "" : "wrong";
+        get("verdict").className = isWrong(question, answer) ? "wrong" : "";
         get("verdict").textContent = "正確訊號 · " + labels[question.decision];
         get("explainer").textContent = explain(question, answer);
     }
@@ -146,7 +164,7 @@ form.addEventListener("change", () => {
 });
 form.addEventListener("submit", event => {
     event.preventDefault();
-    if (answers[current] || !form.elements.decision.value) return;
+    if ((!retrying && answers[current]) || !form.elements.decision.value) return;
     const decision = form.elements.decision.value;
     answers[current] = {
         decision,
@@ -156,8 +174,16 @@ form.addEventListener("submit", event => {
     try { localStorage.setItem(scoreKey, JSON.stringify(answers)); } catch (_) {}
     render(current);
 });
+get("review").addEventListener("click", () => {
+    if (retrying) {
+        render(current);
+        return;
+    }
+    const firstWrong = questions.findIndex((question, i) => isWrong(question, answers[i]));
+    if (firstWrong !== -1) render(firstWrong, true);
+});
 get("next").addEventListener("click", () => render(current + 1));
-get("overlays").addEventListener("change", () => drawChart(questions[current], !!answers[current]));
-new ResizeObserver(() => drawChart(questions[current], !!answers[current])).observe(get("chart"));
+get("overlays").addEventListener("change", () => drawChart(questions[current], !retrying && !!answers[current]));
+new ResizeObserver(() => drawChart(questions[current], !retrying && !!answers[current])).observe(get("chart"));
 render(0);
 
