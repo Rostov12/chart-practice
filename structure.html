@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMC 市場結構標註｜看盤練習室</title>
+<style>
+:root{color-scheme:dark;--bg:#10161d;--card:#17212a;--line:#32424f;--text:#edf3f6;--muted:#a9bec9;--accent:#83e4c7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1090px,94vw);margin:25px auto 45px}header{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+h1{font-size:clamp(29px,6vw,43px);line-height:1.15;margin:10px 0}h2{font-size:21px;margin:7px 0}p{margin:7px 0}
+a{color:var(--accent)}nav,.controls{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);padding:14px;border-radius:12px;margin-bottom:14px;min-width:0}
+button,select,input{font:inherit;color:var(--text);background:#21313e;border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+button{cursor:pointer;min-height:40px}button[aria-pressed=true],button[aria-current=true]{color:var(--accent);border-color:var(--accent)}
+#submit{color:#11231d;background:var(--accent);font-weight:bold}button:disabled{opacity:.6}button:focus-visible,canvas:focus-visible{outline:2px solid var(--accent)}
+.chart-scroll{max-width:100%;overflow-x:auto;background:#111b23;border-radius:8px;overscroll-behavior-x:contain}
+canvas{display:block;width:840px;height:325px;cursor:crosshair}.muted,small{color:var(--muted)}
+ul{padding-left:21px}li{margin:6px 0}.summary{font-variant-numeric:tabular-nums}
+@media(max-width:500px){.card{padding:10px}canvas{height:260px}button{padding:7px}}
+</style>
+<script defer src="smc.js"></script><script defer src="smc-marking.js"></script>
+<script defer src="structure-data.js"></script><script defer src="structure.js"></script>
+</head><body><main>
+<header><nav><a href="index.html">看盤練習室</a><a href="docs/smc-structure.md">定義與範例圖</a></nav>
+<h1>SMC 市場結構標註</h1><p class="muted">用 BTC 歷史日 K 練習。先選標記，再點 K 棒；重點同一位置可取消。手機可左右滑圖。</p></header>
+<section class="card">
+<nav id="drills" aria-label="市場結構題目"></nav>
+<p id="period" class="muted"></p>
+<div class="controls">
+<label>左右 K 線數 N <input id="pivot-size" type="number" min="1" max="8" value="3" style="width:4em"></label>
+<label>突破依據 <select id="mode"><option value="close">收盤</option><option value="wick">影線</option></select></label>
+</div></section>
+<section class="card" aria-label="標註圖">
+<div class="controls" id="markers" aria-label="標記種類"></div>
+<p class="muted">灰底是左側參考區。最右側尚未等足 N 根 K 線，只評有確認條件的標記。可用左右鍵定位、Enter 標註。</p>
+<div class="chart-scroll" id="scroller"><canvas id="structure-chart" role="img" tabindex="0" aria-label="BTC 日線標註圖"></canvas></div>
+<p class="muted" id="bar" role="status"></p>
+<div class="controls"><button type="button" id="submit">交卷</button><button type="button" id="reset">清除本題標記</button></div>
+</section>
+<section class="card" id="results" hidden><h2>標註結果</h2><p id="grade-summary" class="summary" role="status"></p>
+<p class="muted">同類型且相距 ±2 根計對，每個標記只配一次。橘色實心為標準，藍色空心為你的標記。</p>
+<ul id="grade-details"></ul></section>
+<footer class="muted">來源為 OKX 模擬盤 BTC-USDT UTC 日線，題組使用固定的歷史視窗。</footer>
+</main></body></html>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>看盤練習室</title>
+<script>if(new URLSearchParams(location.search).get("group")==="structure")location.replace("structure.html");</script>
 <style>
 :root{color-scheme:dark;--bg:#10161d;--card:#17212a;--line:#31404c;--ink:#ebf2f5;--muted:#a2b5bf;--accent:#83e4c7;--red:#ff9e9e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
@@ -25,7 +26,7 @@ footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!i
 <script src="quiz.js?v=7" defer></script>
 </head>
 <body><main>
-<header><div><h1>看盤練習室</h1><p class="sub">原版 B · K 線盲測</p></div><div class="navside"><a href="learn.html">指標教學</a><button type="button" id="review" class="tab" hidden>錯題重練</button><nav class="progress" id="questions" aria-label="題目"></nav></div></header>
+<header><div><h1>看盤練習室</h1><p class="sub">原版 B · K 線盲測</p></div><div class="navside"><a href="learn.html">指標教學</a><a href="?group=structure">SMC 標註練習</a><button type="button" id="review" class="tab" hidden>錯題重練</button><nav class="progress" id="questions" aria-label="題目"></nav></div></header>
 <nav id="groups" class="progress" aria-label="題組" style="justify-content:flex-start;margin-bottom:14px">
 <button type="button" class="tab" data-group="original">綜合盲測</button>
 <button type="button" class="tab" data-group="b-intro">前期高低點＋ATR 入門</button>
