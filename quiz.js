@@ -4,7 +4,8 @@ const questions = window.QUESTIONS;
 const get = id => document.getElementById(id);
 const form = get("answer");
 const scoreKey = "chart-practice-v1";
-const labels = {ENTER: "進場", HOLD: "觀望／續抱", EXIT: "出場"};
+const labels = {ENTER: "進場", HOLD: "觀望／續抱", EXIT: "出場",
+    BREAKOUT: "收盤突破", SWEEP: "盤中突破後跌回", NEITHER: "兩者皆非"};
 const number = value => value.toLocaleString("en-US", {maximumFractionDigits: 2});
 let answers = {};
 try {
@@ -145,7 +146,48 @@ function drawChart(question, revealed) {
     chart.setAttribute("aria-label", question.symbol + (revealed ? (" 日線，含交卷後 " + question.future.length + " 根") : " 日線，只到決策日"));
 }
 
+function explainSweep(question) {
+    const last = question.lookback.at(-1);
+    const level = question.ceiling;
+    const high = last[2], close = last[4];
+    const atEnd = question.future.at(-1)[4];
+    const move = 100 * (atEnd / close - 1);
+    const verdict = {
+        BREAKOUT: "收盤站在前高上方，分類為收盤突破。",
+        SWEEP: "盤中越過前高，但收盤落到前高下方，分類為掃前高。",
+        NEITHER: "這根 K 線沒有同時符合任何一種突破定義。碰到或收在門檻上也不算嚴格突破。"
+    };
+    const comparison = (value, threshold) => value > threshold ? "＞" : value < threshold ? "＜" : "＝";
+    return [
+        "① 前 20 根完整日 K 的最高價是 " + price(level, 8) + "，不含今天。",
+        "② 今日最高 " + price(high, 8) + " " + comparison(high,level) + " 前高；收盤 " +
+            price(close, 8) + " " + comparison(close,level) + " 前高。",
+        "③ " + verdict[question.decision],
+        "後續 " + question.future.length + " 根日 K 的最後收盤為 " + number(atEnd) +
+            "，相對決策日收盤變動 " + (move > 0 ? "+" : "") + move.toFixed(2) + "%。"
+    ].join("\n");
+}
+
+function renderChoices(sweep) {
+    const fieldset = get("choices");
+    const legend = document.createElement("legend");
+    legend.textContent = sweep ? "選擇 K 線型態" : "選擇訊號";
+    const options = sweep ? ["BREAKOUT","SWEEP","NEITHER"] : ["ENTER","HOLD","EXIT"];
+    fieldset.replaceChildren(legend, ...options.map(value => {
+        const label = document.createElement("label");
+        label.className = "choice";
+        const input = document.createElement("input");
+        input.name = "decision";
+        input.type = "radio";
+        input.value = value;
+        input.required = true;
+        label.append(input, document.createTextNode(labels[value]));
+        return label;
+    }));
+}
+
 function explain(question, answer) {
+    if (question.group === "sweep") return explainSweep(question);
     if (question.group === "b-intro") return explainIntro(question, answer);
     if (question.decision === "ENTER") {
         const stop = Number((question.stop).toFixed(2));
@@ -164,6 +206,12 @@ function render(index, retry = false) {
     const question = questions[index];
     const answer = retry ? null : answers[index];
     const topic = topicOf(question);
+    const isSweep = topic === "sweep";
+    renderChoices(isSweep);
+    get("question-title").textContent = isSweep ? "這根 K 線是哪一種？" : "這天收盤，你會怎麼判斷？";
+    get("question-instructions").textContent = isSweep
+        ? "以決策日前 20 根日 K 的最高價為基準。交卷後揭曉後續 10 根日 K。"
+        : "依原版 B 作答。交卷後依題目資料揭曉接下來 5～10 根日 K。";
     const indexes = indexByGroup(topic);
     const wrongCount = indexes.filter(i => isWrong(questions[i], answers[i])).length;
     for (const button of get("groups").querySelectorAll("button")) {
@@ -178,7 +226,7 @@ function render(index, retry = false) {
     reveal.textContent = answer ? "已揭曉後續 " + question.future.length + " 根日 K" : "";
     get("asset").textContent = question.symbol;
     get("date").textContent = question.lookback.at(-1)[0] + " UTC 日線";
-    get("position").textContent = question.position ? "已有持倉" : "目前空倉";
+    get("position").textContent = isSweep ? "型態辨識" : question.position ? "已有持倉" : "目前空倉";
     get("close").textContent = number(question.lookback.at(-1)[4]);
     get("threshold").textContent = number(question.position ? question.floor : question.ceiling);
     get("atr").textContent = price(question.atr, topic === "b-intro" ? 6 : 2);
@@ -198,7 +246,7 @@ function render(index, retry = false) {
         get("reason").value = answer.reason;
         get("stop").value = answer.stop;
         get("verdict").className = isWrong(question, answer) ? "wrong" : "";
-        get("verdict").textContent = "正確訊號 · " + labels[question.decision];
+        get("verdict").textContent = (isSweep ? "正確型態 · " : "正確訊號 · ") + labels[question.decision];
         get("explainer").textContent = explain(question, answer);
     }
     updateStopInput();

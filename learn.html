@@ -46,6 +46,7 @@ output{display:block;color:var(--accent)}footer{color:var(--muted);font-size:14p
 </section>
 <section id="range">
 <h2>前期高低點看突破與出場</h2>
+<p>若最高價超過前高、收盤跌回前高下方，本練習稱為「掃前高」。收盤留在前高上方則歸為收盤突破。<a href="index.html?group=sweep">用歷史 K 線練習辨認</a></p>
 <p>前 20 日高點與前 10 日低點都從今天以前的日 K 計算。原版 B 空倉時找首次收盤突破前 20 日高點；已有持倉時，收盤跌破前 10 日低點才符合策略出場訊號。</p>
 <div class="example">前 20 日最高為 102。今日盤中碰到 105、收在 101，收盤仍在突破線下方。</div>
 <form class="question" data-key="range"><fieldset><legend>已有持倉，前 10 日最低 96，今日最低 93、收盤 97。單看原版 B 的收盤出場訊號，該選哪個？</legend><label><input type="radio" name="answer" value="hold" required> 續抱，收盤仍高於 96</label><label><input type="radio" name="answer" value="exit"> 出場，因為盤中碰到 93</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
