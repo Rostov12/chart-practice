@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>看盤練習室</title>
+<style>
+:root{color-scheme:dark;--bg:#10161d;--card:#17212a;--line:#31404c;--ink:#ebf2f5;--muted:#a2b5bf;--accent:#83e4c7;--red:#ff9e9e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1190px,94vw);margin:34px auto 48px}header,.asset,.actions,.progress{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+a{color:var(--accent)} .navside{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:0 0 18px;border-bottom:1px solid var(--line);margin-bottom:24px}h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,44px);letter-spacing:-.05em}h2{font-size:21px}.sub,.muted,small{color:var(--muted)}.progress{gap:7px}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tab{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:6px 11px}.tab[aria-current=true]{border-color:var(--accent);color:var(--accent)}.tab.done{background:#203734}
+.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:19px;min-width:0}
+.asset{margin-bottom:14px}.tag{color:var(--accent);font-weight:700}.series{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0}.number{padding:10px;background:#101a22;border-radius:8px;font-variant-numeric:tabular-nums}.number strong{display:block;font-size:17px}
+canvas{display:block;width:100%;height:350px;background:#101a22;border-radius:9px}fieldset{border:0;padding:0;margin:12px 0 0}legend{margin-bottom:8px}.choice{display:flex;gap:10px;align-items:center;margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:9px;cursor:pointer}.choice:has(input:checked){border-color:var(--accent);background:#203734}input[type=radio]{accent-color:var(--accent)}label.field{display:block;margin-top:12px}
+input[type=number],textarea{width:100%;font:inherit;margin-top:4px;padding:8px;color:var(--ink);border:1px solid var(--line);border-radius:7px;background:#101a22}textarea{resize:vertical}
+.primary,.secondary{border:0;border-radius:8px;padding:9px 13px;font-weight:650}.primary{background:var(--accent);color:#10231d}.secondary{background:#283844;color:var(--ink)}.actions{margin-top:14px;justify-content:flex-start}#feedback{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px}#verdict{display:block;color:var(--accent)}#verdict.wrong{color:var(--red)}#explainer{margin-top:5px}
+footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!important}
+@media(max-width:800px){.layout{grid-template-columns:1fr}canvas{height:290px}.card{padding:13px}}
+</style>
+<script src="questions.js" defer></script>
+<script src="quiz.js" defer></script>
+</head>
+<body><main>
+<header><div><h1>看盤練習室</h1><p class="sub">原版 B · K 線盲測</p></div><div class="navside"><a href="learn.html">指標教學</a><nav class="progress" id="questions" aria-label="題目"></nav></div></header>
+<div class="layout">
+<section class="card" aria-label="K 線與指標">
+<div class="asset"><div><h2 id="asset"></h2><p id="date" class="muted"></p></div><span id="position" class="tag"></span></div>
+<div id="overlays" aria-label="顯示指標" style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:10px">
+<label style="color:#f2d284"><input type="checkbox" value="ceiling" checked> 前 20 日高</label>
+<label style="color:#f3a6e2"><input type="checkbox" value="floor" checked> 前 10 日低</label>
+<label style="color:#80c9fa"><input type="checkbox" value="sma" checked> SMA20</label>
+<label style="color:#b7a3ff"><input type="checkbox" value="atr" checked> ATR14</label></div>
+<canvas id="chart" role="img" aria-label="題目的日線蠟燭圖"></canvas>
+<div class="series">
+<div class="number"><small>決策日收盤</small><strong id="close"></strong></div>
+<div class="number"><small>適用門檻</small><strong id="threshold"></strong></div>
+<div class="number"><small><a href="learn.html#atr">ATR14 怎麼用？</a></small><strong id="atr"></strong></div>
+</div>
+</section>
+<section class="card">
+<h2>這天收盤，你會怎麼判斷？</h2>
+<p class="muted">依原版 B 作答。交卷後揭曉接下來 5 根日 K。</p>
+<form id="answer">
+<fieldset id="choices"><legend>選擇訊號</legend>
+<label class="choice"><input name="decision" type="radio" value="ENTER" required>進場</label>
+<label class="choice"><input name="decision" type="radio" value="HOLD">觀望／續抱</label>
+<label class="choice"><input name="decision" type="radio" value="EXIT">出場</label>
+</fieldset>
+<label class="field" id="stop-field" hidden>初始停損（填至小數兩位，可留空）
+<input id="stop" type="number" step="0.01" inputmode="decimal"></label>
+<label class="field">寫下理由（選填）<textarea id="reason" rows="2" maxlength="300"></textarea></label>
+<div class="actions"><button class="primary" id="submit">交卷</button><button class="secondary" type="button" id="next" hidden>下一題</button></div>
+</form>
+<div id="feedback" hidden aria-live="polite"><strong id="verdict"></strong><p id="explainer"></p></div>
+</section></div>
+<footer>題目取自本機 OKX 模擬盤歷史日線。持倉狀態為題目設定，日期採 UTC。作答只保存在這台裝置的瀏覽器。</footer>
+</main></body></html>
+

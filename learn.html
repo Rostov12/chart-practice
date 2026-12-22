@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>指標教學｜看盤練習室</title>
+<style>
+:root{color-scheme:dark;--bg:#10161d;--card:#17212a;--line:#31404c;--ink:#ebf2f5;--muted:#a2b5bf;--accent:#83e4c7}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}main{width:min(800px,92vw);margin:28px auto 45px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{justify-content:flex-start;margin:12px 0 23px}
+a{color:var(--accent)}h1,h2,h3,p{margin:0 0 8px}h1{font-size:clamp(30px,6vw,44px);line-height:1.15}h2{font-size:23px}
+section{background:var(--card);border:1px solid var(--line);padding:clamp(14px,3vw,23px);border-radius:13px;margin-bottom:16px;scroll-margin-top:10px}
+.example{background:#101a22;border-left:3px solid var(--accent);padding:9px 12px;margin:10px 0 14px}.question{margin:15px 0 4px;padding-top:12px;border-top:1px solid var(--line)}fieldset{border:0;padding:0;margin:0}
+form label{display:block;padding:4px 0}input{font:inherit;accent-color:var(--accent)}input[type=number]{width:100%;max-width:220px;border:1px solid var(--line);border-radius:6px;padding:7px;background:#101a22}
+button{font:inherit;font-weight:650;color:#10231d;background:var(--accent);padding:8px 13px;border:0;border-radius:7px;margin:8px 0;cursor:pointer}
+output{display:block;color:var(--accent)}footer{color:var(--muted);font-size:14px}
+</style>
+<script src="lessons.js" defer></script>
+</head><body><main>
+<header><h1>指標教學</h1><a href="index.html">回 K 線盲測</a></header>
+<nav aria-label="教學目錄"><a href="#atr">ATR14</a><a href="#sma">SMA20</a><a href="#range">前期高低點</a></nav>
+<section id="atr">
+<h2>ATR14 量波動</h2>
+<p>先算每根 K 線的真實波幅 TR。取「今日高低差」、「今日最高與昨收的絕對差」、「今日最低與昨收的絕對差」三者中的最大值。這樣也會計入跳空造成的波幅。</p>
+<p>Wilder ATR14 的第一個值是前 14 根 TR 的平均。之後每根用（前一根 ATR × 13 ＋ 當根 TR）÷ 14 更新。日線上的 14 指 14 根日 K，數值與價格同單位。ATR 變大表示波動擴大，方向還需看價格。</p>
+<div class="example">原版 B 進場題若收盤 100、ATR14 為 3，初始停損就是 100 − 2 × 3 ＝ 94。這個距離供風控計算使用，價格跳空時實際成交可能偏離停損觸發價。</div>
+<form class="question" data-key="atr_tr"><label for="tr-answer">昨收 100、今高 111、今低 106。今日 TR 是多少？</label><input id="tr-answer" name="answer" type="number" step="0.01" required inputmode="decimal"><div><button>核對 TR</button></div><output aria-live="polite"></output></form>
+<form class="question" data-key="atr_stop"><label for="stop-answer">進場訊號收盤 240、ATR14 為 8，原版 B 初始停損是多少？</label><input id="stop-answer" name="answer" type="number" step="0.01" required inputmode="decimal"><div><button>核對停損</button></div><output aria-live="polite"></output></form>
+</section>
+<section id="sma">
+<h2>SMA20 看價格位置</h2>
+<p>把最近 20 根收盤價相加再除以 20，就得到當日 SMA20。均線每天加入新的收盤、移除最舊的收盤。價格位於均線上方，表示高於這段期間的平均收盤；均線的方向也可以另行觀察。</p>
+<div class="example">這裡用 SMA20 輔助讀圖。原版 B 的進出場以收盤突破前期高低點判定。</div>
+<form class="question" data-key="sma"><fieldset><legend>今天收盤在 SMA20 上方，單憑這一項能說明什麼？</legend><label><input type="radio" name="answer" value="above" required> 今天收盤高於最近 20 根的平均收盤</label><label><input type="radio" name="answer" value="rise"> 明天一定上漲</label><label><input type="radio" name="answer" value="entry"> 已滿足原版 B 的進場條件</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+</section>
+<section id="range">
+<h2>前期高低點看突破與出場</h2>
+<p>前 20 日高點與前 10 日低點都從今天以前的日 K 計算。原版 B 空倉時找首次收盤突破前 20 日高點；已有持倉時，收盤跌破前 10 日低點才符合策略出場訊號。</p>
+<div class="example">前 20 日最高為 102。今日盤中碰到 105、收在 101，收盤仍在突破線下方。</div>
+<form class="question" data-key="range"><fieldset><legend>已有持倉，前 10 日最低 96，今日最低 93、收盤 97。單看原版 B 的收盤出場訊號，該選哪個？</legend><label><input type="radio" name="answer" value="hold" required> 續抱，收盤仍高於 96</label><label><input type="radio" name="answer" value="exit"> 出場，因為盤中碰到 93</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+<p>獨立掛出的停損可能在盤中先觸發；上題只考收盤訊號。</p>
+</section>
+<footer>參考資料 <a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/atr">Fidelity ATR 說明</a></footer>
+</main></body></html>
+
