@@ -21,9 +21,14 @@ input[type=number],textarea{width:100%;font:inherit;margin-top:4px;padding:8px;c
 footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!important}
 @media(max-width:800px){.layout{grid-template-columns:1fr}canvas{height:290px}.card{padding:13px}.series{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .series.two-thresholds{grid-template-columns:repeat(2,minmax(0,1fr))}
+#import-practice{max-width:100%}
 </style>
 <script src="questions.js?v=7" defer></script>
 <script src="quiz.js?v=7" defer></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#10161d">
+<script src="pwa.js" defer></script>
 </head>
 <body><main>
 <header><div><h1>看盤練習室</h1><p class="sub">原版 B · K 線盲測</p></div><div class="navside"><a href="learn.html">指標教學</a><a href="?group=structure">SMC 標註練習</a><button type="button" id="review" class="tab" hidden>錯題重練</button><nav class="progress" id="questions" aria-label="題目"></nav></div></header>
@@ -74,5 +79,15 @@ footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!i
 <div id="feedback" hidden aria-live="polite"><strong id="verdict"></strong><p id="explainer" style="white-space:pre-line"></p><p id="stop-outcome" class="muted" hidden></p></div>
 </section></div>
 <footer>題目取自本機 OKX 模擬盤歷史日線。持倉狀態為題目設定，日期採 UTC。作答只保存在這台裝置的瀏覽器。</footer>
+<details id="mobile-app" style="margin-top:16px">
+<summary>手機安裝與離線練習</summary>
+<p>iPhone 用 Safari 分享 → 加入主畫面。Android 用 Chrome 選單 → 安裝或加入主畫面。</p>
+<p id="pwa-status" role="status">首次連線時準備離線資料。</p>
+<button class="secondary" type="button" id="install-app" hidden>安裝看盤練習室</button>
+<p>作答留在此瀏覽器。如果主畫面版沒有帶入舊作答，先在 Safari 匯出，再到主畫面版匯入。匯入會保留裝置上已有的答案。</p>
+<button class="secondary" type="button" id="export-practice">匯出作答備份</button>
+<label>匯入作答備份 <input id="import-practice" type="file" accept=".json,application/json"></label>
+<p id="backup-status" role="status"></p>
+</details>
 </main></body></html>
 
