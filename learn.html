@@ -13,14 +13,15 @@ button{font:inherit;font-weight:650;color:#10231d;background:var(--accent);paddi
 output{display:block;color:var(--accent)}footer{color:var(--muted);font-size:14px}
 .lesson-chart{margin:0 0 11px}.lesson-chart canvas{display:block;width:100%;height:145px;background:#101a22;border-radius:8px}.lesson-chart figcaption{font-size:13px;color:var(--muted);margin-top:5px} .study-route ol{padding-left:23px}.study-route li{margin:4px 0}
 </style>
-<script src="lessons.js?v=3" defer></script>
+<script src="lessons.js?v=4" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#10161d">
 <script src="pwa.js" defer></script>
 </head><body><main>
 <header><h1>指標教學</h1><a href="index.html">回 K 線盲測</a></header>
-<nav aria-label="教學目錄"><a href="#atr">ATR14</a><a href="#sma">SMA20</a><a href="#range">前期高低點</a><a href="#rsi">RSI14</a><a href="#macd">MACD</a><a href="#volume">成交量</a></nav>
+<nav aria-label="教學目錄"><a href="#atr">ATR14</a><a href="#sma">SMA20</a><a href="#range">前期高低點</a><a href="#rsi">RSI14</a><a href="#macd">MACD</a><a href="#volume">成交量</a><a href="#ict-zone">ICT 區域</a><a href="#ict-liquidity">ICT 目標</a><a href="#ict-enter">ICT 進場</a></nav>
+<p class="example">以下的 36 根區間、0.1 ATR、0.75–3 ATR、EMA125 五日斜率等門檻是本題組規格，用來讓判斷可重現；不是 ICT 原片明確給出的數值。</p>
 <div style="margin-bottom:14px"><button id="lesson-review" type="button" aria-pressed="false">錯題重練</button> <span id="lesson-status" role="status"></span></div>
 <section class="study-route" aria-labelledby="study-route">
 <h2 id="study-route">照原版 B 的看盤順序練</h2>
@@ -61,6 +62,35 @@ output{display:block;color:var(--accent)}footer{color:var(--muted);font-size:14p
 <section id="rsi"><h2>RSI14 看漲跌動能</h2><p>RSI 介於 0 和 100。它把一段期間平均上漲幅度和平均下跌幅度轉成比例。RSI14 用 14 根 K 線的漲跌資料，依 Wilder 方法平滑。</p><p>70 和 30 是常見的觀察門檻。強勢趨勢的 RSI 可能長時間偏高。看到門檻時，先記下價格趨勢和 RSI 的變化。</p><div class="example">RSI 從 52 升到 74，表示近期上漲動能較強。在強勢行情裡，這個讀數可以持續一段時間。</div><form class="question" data-key="rsi_zone"><fieldset><legend>RSI14 升到 76，從這一個數值能判斷什麼？</legend><label><input type="radio" name="answer" value="momentum" required> 動能偏強，進入常用的超買區</label><label><input type="radio" name="answer" value="sell" required> 價格現在一定反轉</label><label><input type="radio" name="answer" value="volume" required> 今日成交量一定高於均量</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form><form class="question" data-key="rsi_calc"><label for="answer-rsi_calc">平均漲幅 3、平均跌幅 1，RS＝3。用 RSI＝100 − 100 ÷（1＋RS），算出 RSI。</label><input id="answer-rsi_calc" name="answer" type="number" step="0.01" required inputmode="decimal"><button>核對答案</button><output aria-live="polite"></output></form></section>
 <section id="macd"><h2>MACD 看快慢均線的距離</h2><p>常用設定是 12、26、9。MACD 線等於 12 期 EMA 減 26 期 EMA，訊號線是 MACD 線的 9 期 EMA。柱狀圖等於 MACD 線減訊號線。</p><p>MACD 線在零軸下方，代表短 EMA 仍低於長 EMA。此時若柱狀圖轉正，代表 MACD 線已高於訊號線。震盪時兩線可能反覆交叉。</p><div class="example">MACD 線為 −0.4，訊號線為 −0.7，柱狀圖是 +0.3。柱狀圖已在零軸上方，MACD 線仍在零軸下方。</div><form class="question" data-key="macd_hist"><label for="answer-macd_hist">MACD 線是 1.6，訊號線是 0.9，柱狀值是多少？</label><input id="answer-macd_hist" name="answer" type="number" step="0.01" required inputmode="decimal"><button>核對答案</button><output aria-live="polite"></output></form><form class="question" data-key="macd_zero"><fieldset><legend>MACD 線為 −0.4，訊號線為 −0.7。哪一項正確？</legend><label><input type="radio" name="answer" value="weak" required> MACD 線在訊號線上方，短 EMA 仍低於長 EMA</label><label><input type="radio" name="answer" value="positive" required> 短 EMA 已在長 EMA 上方</label><label><input type="radio" name="answer" value="negative" required> 柱狀值為負</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form></section>
 <section id="volume"><h2>成交量看市場參與程度</h2><p>比較同市場、同交易對、同時間週期的成交量。可用「這根已收盤成交量 ÷ 前 20 根已收盤均量」衡量量能。先確認圖表顯示的是基礎幣數量，還是以報價幣計的成交金額。</p><p>高量表示成交較活躍。上漲或下跌都可能放量，判讀時要把成交量、價格方向和收盤位置放在一起看。</p><div class="example">前 20 日均量 800 BTC，今天收盤量 1,200 BTC，相對成交量就是 1.5 倍。</div><form class="question" data-key="volume_ratio"><label for="answer-volume_ratio">前 20 根均量為 500，這根已收盤成交量為 850，相對成交量是多少倍？</label><input id="answer-volume_ratio" name="answer" type="number" step="0.01" required inputmode="decimal"><button>核對答案</button><output aria-live="polite"></output></form><form class="question" data-key="volume_side"><fieldset><legend>今天放量，而且跌破前低，收盤仍在前低下方。哪項有資料支持？</legend><label><input type="radio" name="answer" value="active" required> 今天成交較活躍，價格收在前低下方</label><label><input type="radio" name="answer" value="buy" required> 放量代表買方一定占優</label><label><input type="radio" name="answer" value="trend" required> 明天一定繼續下跌</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form></section>
+<section id="ict-zone"><h2>ICT ① 溢價區、折價區與中點</h2>
+<h3>選 36 根區間</h3><p>決策日收盤後取含當日的最近 36 根日 K。最高價 H、最低價 L；新高或新低出現後重算。</p>
+<h3>畫出中點</h3><p>M＝（H＋L）÷ 2。水平線把區間分成上下兩側。</p>
+<h3>收盤落在哪一側</h3><p>高於 M＋0.1 ATR 為溢價區，低於 M－0.1 ATR 為折價區，含邊界的容許帶為中點附近。</p>
+<h3>低點更新時重劃</h3><p>舊低被跌破後，改用新窗口的低點重算中點。</p>
+<p><a href="index.html?group=ict-zone">開始本單元盲測</a></p>
+<form class="question" data-key="ict_zone_mid"><fieldset><legend>H＝120、L＝80，中點是多少？</legend><label><input name="answer" type="radio" value="100" required> 100</label><label><input name="answer" type="radio" value="80"> 80</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+<form class="question" data-key="ict_zone_band"><fieldset><legend>收盤 100、中點 100、ATR14＝10，屬於哪個區？</legend><label><input name="answer" type="radio" value="MID" required> 中點附近</label><label><input name="answer" type="radio" value="PREMIUM"> 溢價區</label><label><input name="answer" type="radio" value="DISCOUNT"> 折價區</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+</section>
+<section id="ict-liquidity"><h2>ICT ② 前高、前低外側的目標</h2>
+<h3>確認擺動點</h3><p>前高嚴格高於左右各兩根高點，前低嚴格低於左右各兩根低點；右邊兩根收盤後才能確認，且突出至少 0.5 ATR。</p>
+<h3>找方向對應的一側</h3><p>偏多找收盤上方前高，偏空找收盤下方前低。OHLC 無法證明外側真有委託。</p>
+<h3>距離與最近者</h3><p>只接受距收盤 0.75–3 ATR 的點；有數個時選價格最近者，同價選較新的。外側示意距擺動價 0.1 ATR。</p>
+<h3>找不到就明說</h3><p>沒有合格點就選沒有合格目標，不代表市場沒有其他目標。</p>
+<p><a href="index.html?group=ict-liquidity">開始本單元盲測</a></p>
+<form class="question" data-key="ict_liq_high"><fieldset><legend>偏多，收盤上方有已確認前高；選哪一側？</legend><label><input name="answer" type="radio" value="BUY_SIDE" required> 買方流動性</label><label><input name="answer" type="radio" value="SELL_SIDE"> 賣方流動性</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+<form class="question" data-key="ict_liq_none"><fieldset><legend>偏空，但 36 根內下方沒有距離合格的前低？</legend><label><input name="answer" type="radio" value="NO_TARGET" required> 沒有合格目標</label><label><input name="answer" type="radio" value="SELL_SIDE"> 賣方流動性</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+</section>
+<section id="ict-enter"><h2>ICT ③ 方向、區域、目標三位一體</h2>
+<h3>先判方向</h3><p>收盤 ＞ EMA125 今日 ＞ EMA125 五日前，偏多；嚴格小於時偏空；其餘中性。</p>
+<h3>再判區域</h3><p>偏多在折價區、偏空在溢價區尋找進場。方向對但落在反向區，選錯的區。</p>
+<h3>最後找目標</h3><p>偏多要有上方合格前高，偏空要有下方合格前低；正確區域卻沒有目標，選沒有合格目標。</p>
+<h3>中點與重新審視</h3><p>中點附近或方向中性，不進場。原先預期偏多卻觸及中點，可提示重新檢查方向，不能由單根 K 線推成必然定律。</p>
+<p><a href="index.html?group=ict-enter">開始本單元盲測</a></p>
+<form class="question" data-key="ict_enter_short"><fieldset><legend>偏空、溢價區、有下方合格前低，選什麼？</legend><label><input name="answer" type="radio" value="ENTER_SHORT" required> 做空</label><label><input name="answer" type="radio" value="NO_ENTRY"> 不進場</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+<form class="question" data-key="ict_enter_wrong"><fieldset><legend>偏多、溢價區，即使有上方目標，選什麼？</legend><label><input name="answer" type="radio" value="WRONG_ZONE" required> 錯的區</label><label><input name="answer" type="radio" value="ENTER_LONG"> 做多</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+<form class="question" data-key="ict_enter_none"><fieldset><legend>偏多、折價區，但沒有上方合格前高，選什麼？</legend><label><input name="answer" type="radio" value="NO_TARGET" required> 沒有合格目標</label><label><input name="answer" type="radio" value="ENTER_LONG"> 做多</label></fieldset><button>核對答案</button><output aria-live="polite"></output></form>
+</section>
+<p class="example">以下的 36 根區間、0.1 ATR、0.75–3 ATR、EMA125 五日斜率等門檻是本題組規格，用來讓判斷可重現；不是 ICT 原片明確給出的數值。</p>
 <footer>參考資料 <a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/atr">Fidelity ATR 說明</a> ·
 <a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/rsi">RSI</a> ·
 <a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/macd">MACD</a> ·

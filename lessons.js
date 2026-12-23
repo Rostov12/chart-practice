@@ -10,7 +10,14 @@ const explanations = {
     macd_hist: { answer: .7, text: "柱狀值是 MACD 線減訊號線，所以 1.6 − 0.9 ＝ 0.7。" },
     macd_zero: { answer: "weak", text: "−0.4 大於 −0.7，柱狀值為正；MACD 線低於零，短 EMA 仍低於長 EMA。" },
     volume_ratio: { answer: 1.7, text: "850 ÷ 500 ＝ 1.7 倍，表示這根成交量比前 20 根平均多 70%。" },
-    volume_side: { answer: "active", text: "量能支持成交較活躍這個判斷。價格收在前低之下，方向仍看價格本身。" }
+    volume_side: { answer: "active", text: "量能支持成交較活躍這個判斷。價格收在前低之下，方向仍看價格本身。" },
+    ict_zone_mid: { answer: "100", text: "（120＋80）÷2＝100；先取 36 根的高低點。" },
+    ict_zone_band: { answer: "MID", text: "收盤等於中點，位於 ±0.1 ATR 容許帶內。" },
+    ict_liq_high: { answer: "BUY_SIDE", text: "偏多找上方已確認前高外側。" },
+    ict_liq_none: { answer: "NO_TARGET", text: "36 根內無距離合格的下方前低。" },
+    ict_enter_short: { answer: "ENTER_SHORT", text: "偏空、溢價區、下方前低目標三項齊備。" },
+    ict_enter_wrong: { answer: "WRONG_ZONE", text: "偏多卻位於溢價區；區域判定優先於目標。" },
+    ict_enter_none: { answer: "NO_TARGET", text: "方向與折價區吻合，但沒有合格上方前高。" }
 };
 
 const forms = [...document.querySelectorAll("form[data-key]")];
@@ -124,6 +131,15 @@ const chartExamples = {
         panelName: "成交量", bars: true, bands: [500],
         caption: "最後一根成交量 850；前 20 根已收盤均量 500，由下方水平線標示。"
     },
+    ict_zone_mid: { closes: [90, 94, 97, 103, 99, 108, 110, 105], levels: [[120, "高 120", "#f2d284"], [80, "低 80", "#f3a6e2"], [100, "中點 100", "#80c9fa"]], caption: "ict_zone_mid：示意 K 線及水平參考線。" },
+    ict_zone_band: { closes: [95, 97, 99, 102, 98, 101, 99, 100], levels: [[100, "中點", "#80c9fa"], [101, "上界", "#f2d284"], [99, "下界", "#f3a6e2"]], caption: "ict_zone_band：示意 K 線及水平參考線。" },
+    ict_liq_high: { closes: [91, 94, 100, 96, 98, 95, 97, 96], levels: [[100, "前高", "#f2d284"], [101, "外側", "#ffa56b"]], caption: "ict_liq_high：示意 K 線及水平參考線。" },
+    ict_liq_none: { closes: [110, 105, 108, 104, 107, 103, 106, 105], levels: [[90, "距離外前低", "#f3a6e2"]], caption: "ict_liq_none：示意 K 線及水平參考線。" },
+    ict_enter_short: { closes: [90, 93, 96, 101, 99, 102, 100, 101], levels: [[95, "中點", "#80c9fa"], [88, "下方目標", "#f3a6e2"]], caption: "ict_enter_short：示意 K 線及水平參考線。" },
+    ict_enter_wrong: { closes: [90, 95, 99, 102, 100, 104, 101, 103], levels: [[97, "中點", "#80c9fa"]], caption: "ict_enter_wrong：示意 K 線及水平參考線。" },
+    ict_enter_none: { closes: [110, 108, 105, 101, 103, 99, 102, 100], levels: [[105, "中點", "#80c9fa"]], caption: "ict_enter_none：示意 K 線及水平參考線。" },
+    ict_zone_newlow: { closes: [108, 106, 103, 100, 98, 94, 96, 92], levels: [[100, "舊中點", "#f2d284"], [96, "新中點", "#80c9fa"]], caption: "新低形成後，用新低重新計算 36 根中點。" },
+    ict_liq_nearest: { closes: [90, 96, 103, 98, 100, 106, 101, 99], levels: [[103, "較近前高", "#f2d284"], [106, "較遠前高", "#ffa56b"]], caption: "兩個合格前高，按價差選較近者。" },
     volume_side: {
         closes: [108, 105, 105, 101, 102, 100, 95], panel: [420, 510, 440, 510, 530, 460, 1150],
         panelName: "成交量", bars: true, levels: [[98, "前低 98", "#f3a6e2"]],
@@ -217,6 +233,16 @@ for (const form of forms) {
     caption.textContent = "示意 K 線 · " + example.caption;
     figure.append(canvas,caption);
     form.prepend(figure);
+    new ResizeObserver(() => paintExample(canvas,example)).observe(figure);
+    paintExample(canvas,example);
+}
+for (const [sectionId,key] of [["ict-zone","ict_zone_newlow"],["ict-liquidity","ict_liq_nearest"]]) {
+    const section = document.getElementById(sectionId), example = chartExamples[key];
+    const figure = document.createElement("figure"), canvas = document.createElement("canvas"), caption = document.createElement("figcaption");
+    figure.className = "lesson-chart";
+    canvas.setAttribute("role","img"); canvas.setAttribute("aria-label",example.caption);
+    caption.textContent = "示意 K 線 · " + example.caption;
+    figure.append(canvas,caption); section.insertBefore(figure,section.querySelector("form"));
     new ResizeObserver(() => paintExample(canvas,example)).observe(figure);
     paintExample(canvas,example);
 }

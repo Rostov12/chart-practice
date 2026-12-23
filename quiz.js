@@ -8,7 +8,12 @@ const legacyScoreKey = "chart-practice-v1";
 // Keep the original published order independent of any future reordering or replacements.
 const legacyIds = ["original:BTC-USDT:2026-09-21", "original:BTC-USDT:2026-09-03", "original:BTC-USDT:2026-12-04", "original:BTC-USDT:2026-12-15", "original:ETH-USDT:2026-09-21", "b-intro:BTC-USDT:2026-09-19", "b-intro:BTC-USDT:2026-08-28", "b-intro:BTC-USDT:2026-12-03", "b-intro:BTC-USDT:2026-08-21", "b-intro:BTC-USDT:2026-12-05", "b-intro:ETH-USDT:2026-08-19", "sweep:BTC-USDT:2026-08-25", "sweep:ETH-USDT:2026-08-21", "sweep:SOL-USDT:2026-12-10", "sweep:SOL-USDT:2026-09-27", "sweep:BTC-USDT:2026-08-20", "sweep:ETH-USDT:2026-12-10", "mixed:BTC-USDT:2026-08-24", "mixed:BTC-USDT:2026-11-21", "mixed:BTC-USDT:2026-08-19", "mixed:BTC-USDT:2026-11-20", "mixed:BTC-USDT:2026-11-19", "mixed:BTC-USDT:2026-11-14", "mixed:BTC-USDT:2026-07-20", "mixed:BTC-USDT:2026-07-21"];
 const labels = {ENTER: "進場", HOLD: "觀望／續抱", EXIT: "出場",
-    BREAKOUT: "收盤突破", SWEEP: "盤中突破後跌回", NEITHER: "兩者皆非", LOW_SWEEP: "掃前低", BREAKDOWN: "收盤跌破"};
+    BREAKOUT: "收盤突破", SWEEP: "盤中突破後跌回", NEITHER: "兩者皆非", LOW_SWEEP: "掃前低", BREAKDOWN: "收盤跌破",
+    PREMIUM: "溢價區（中點以上）", DISCOUNT: "折價區（中點以下）", MID: "中點附近（±0.1 ATR 內）",
+    BUY_SIDE: "買方流動性（上方前高外側）", SELL_SIDE: "賣方流動性（下方前低外側）",
+    NO_TARGET: "36 根內沒有合格目標", WRONG_ZONE: "方向對，但目前在錯的區",
+    ENTER_LONG: "做多（折價區＋上方目標）", ENTER_SHORT: "做空（溢價區＋下方目標）",
+    NO_ENTRY: "不進場（中點／方向中性）"};
 const number = value => value.toLocaleString("en-US", {maximumFractionDigits: 2});
 function loadAnswers() {
     try {
@@ -117,14 +122,15 @@ function drawChart(question, revealed) {
     const rows = revealed ? question.lookback.concat(question.future) : question.lookback;
     const cutoff = question.lookback.length;
     const selected = new Set(Array.from(get("overlays").querySelectorAll(":checked"), box => box.value));
-    const showAtr = selected.has("atr");
+    const ict = !!question.ict;
+    const showAtr = !ict && selected.has("atr");
     const left = 12, right = width - 58, top = 16, bottom = height - (showAtr ? 109 : 30);
     const stop = revealed && question.decision === "ENTER" ? question.stop : null;
     const step = (right - left) / rows.length;
     chartGeometry = {left, right, top, bottom, step, rows};
     const lineColors = {ceiling: "#f2d284", floor: "#f3a6e2", sma: "#80c9fa", atr: "#b7a3ff"};
-    const overlays = ["ceiling", "floor", "sma"].filter(key => selected.has(key));
-    const levels = overlays.flatMap(key => question.indicators[key].slice(0, rows.length));
+    const overlays = ict ? [] : ["ceiling", "floor", "sma"].filter(key => selected.has(key));
+    const levels = ict ? [question.ict.H, question.ict.L, question.ict.M] : overlays.flatMap(key => question.indicators[key].slice(0, rows.length));
     let low = Math.min(...levels, ...rows.map(row => row[3]), stop ?? Infinity);
     let high = Math.max(...levels, ...rows.map(row => row[2]), stop ?? -Infinity);
     function line(values, projectY, color) {
@@ -159,6 +165,16 @@ function drawChart(question, revealed) {
         ctx.fillText(number(value), right + 6, y(value) + 4);
     }
     overlays.forEach(key => line(question.indicators[key], y, lineColors[key]));
+    if (ict) {
+        for (const [value,label,color] of [[question.ict.H,"36 根高","#f2d284"],[question.ict.L,"36 根低","#f3a6e2"],[question.ict.M,"中點","#80c9fa"]]) {
+            ctx.strokeStyle=color; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(left,y(value)); ctx.lineTo(right,y(value)); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle=color; ctx.fillText(label,right-62,y(value)-4);
+        }
+        if (revealed && question.ict.pivot_target) {
+            const target=question.ict.pivot_target, outside=target.price+(target.type==="high"?1:-1)*.1*question.ict.atr;
+            ctx.strokeStyle="#ffa56b"; ctx.setLineDash([3,3]); ctx.beginPath();ctx.moveTo(left,y(outside));ctx.lineTo(right,y(outside));ctx.stroke();ctx.setLineDash([]);
+        }
+    }
     if (showAtr) {
         const values = question.indicators.atr.slice(0, rows.length);
         const min = Math.min(...values), max = Math.max(...values);
@@ -266,7 +282,10 @@ function renderChoices(topic) {
     const fieldset = get("choices");
     const legend = document.createElement("legend");
     legend.textContent = pattern ? "選擇 K 線型態" : "選擇訊號";
-    const options = topic === "mixed" ? ["SWEEP","LOW_SWEEP","BREAKOUT","BREAKDOWN","NEITHER"] :
+    const options = topic === "ict-zone" ? ["PREMIUM","DISCOUNT","MID"] :
+        topic === "ict-liquidity" ? ["BUY_SIDE","SELL_SIDE","NO_TARGET"] :
+        topic === "ict-enter" ? ["ENTER_LONG","ENTER_SHORT","WRONG_ZONE","NO_TARGET","NO_ENTRY"] :
+        topic === "mixed" ? ["SWEEP","LOW_SWEEP","BREAKOUT","BREAKDOWN","NEITHER"] :
         pattern ? ["BREAKOUT","SWEEP","NEITHER"] : ["ENTER","HOLD","EXIT"];
     fieldset.replaceChildren(legend, ...options.map(value => {
         const label = document.createElement("label");
@@ -282,6 +301,11 @@ function renderChoices(topic) {
 }
 
 function explain(question, answer) {
+    if (question.ict) {
+        const {H,L,M,atr,direction,pivot_target,reason}=question.ict;
+        const target=pivot_target ? `已確認${pivot_target.type==="high"?"前高":"前低"} ${pivot_target.date} @ ${price(pivot_target.price)}；外側示意 ${price(pivot_target.price+(pivot_target.type==="high"?1:-1)*.1*atr)}。` : "36 根內沒有合格目標。";
+        return `36 根高／低 ${price(H)}／${price(L)}，中點 ${price(M)}，ATR14 ${price(atr)}。\n方向：${{long:"偏多",short:"偏空",neutral:"中性"}[direction]}。${reason}\n${target}`;
+    }
     if (question.group === "mixed") return explainMixed(question);
     if (question.group === "sweep") return explainSweep(question);
     if (question.group === "b-intro") return explainIntro(question, answer);
@@ -355,18 +379,19 @@ function render(index, retry = false) {
     selectedCandle = null;
     get("candle-info").textContent = "點按 K 棒查看 OHLC，也可用左右方向鍵。";
     const topic = topicOf(question);
+    const ict = !!question.ict;
     const mixed = topic === "mixed";
     const pattern = topic === "sweep" || mixed;
     renderChoices(topic);
-    get("question-title").textContent = pattern ? "這根 K 線是哪一種？" : "這天收盤，你會怎麼判斷？";
-    get("question-instructions").textContent = mixed
+    get("question-title").textContent = topic === "ict-zone" ? "收盤在區間中點哪一側？" : topic === "ict-liquidity" ? "下一個合格流動性目標在哪邊？" : topic === "ict-enter" ? "方向、區域和目標合看，可否進場？" : pattern ? "這根 K 線是哪一種？" : "這天收盤，你會怎麼判斷？";
+    get("question-instructions").textContent = ict ? "只用決策日及以前 36 根日 K 判斷；交卷後顯示目標與後續 10 根。" : mixed
         ? "以前 20 根完整日 K 的高低點為門檻：盤中越線後收回，還是收盤仍在門檻外？"
         : pattern ? "以決策日前 20 根日 K 的最高價為基準。交卷後揭曉後續 10 根日 K。"
         : "依原版 B 作答。交卷後依題目資料揭曉接下來 5～10 根日 K。";
     get("floor-overlay").textContent = mixed ? "前 20 日低" : "前 10 日低";
     get("threshold-caption").textContent = mixed ? "前 20 日高點" : "適用門檻";
     get("lower-card").hidden = !mixed;
-    get("lower-threshold").textContent = price(question.floor,8);
+    get("lower-threshold").textContent = ict ? "" : price(question.floor,8);
     get("lower-card").parentElement.classList.toggle("two-thresholds",mixed);
     const indexes = indexByGroup(topic);
     const wrongCount = indexes.filter(i => isWrong(questions[i], answerFor(i))).length;
@@ -382,16 +407,18 @@ function render(index, retry = false) {
     reveal.textContent = answer ? "已揭曉後續 " + question.future.length + " 根日 K" : "";
     get("asset").textContent = question.symbol;
     get("date").textContent = question.lookback.at(-1)[0] + " UTC 日線";
-    get("position").textContent = pattern ? "型態辨識" : question.position ? "已有持倉" : "目前空倉";
+    get("position").textContent = ict ? (topic === "ict-zone" ? "區域判斷" : {long:"偏多",short:"偏空",neutral:"方向中性"}[question.ict.direction]) : pattern ? "型態辨識" : question.position ? "已有持倉" : "目前空倉";
     const last = question.lookback.at(-1);
     const previous = question.lookback.at(-2);
     get("close").textContent = price(last[4],8);
     get("day-range").textContent = price(last[2],8) + " ／ " + price(last[3],8);
-    get("yesterday-card").hidden = get("prior-high-card").hidden = pattern;
+    get("yesterday-card").hidden = get("prior-high-card").hidden = pattern || ict;
     get("yesterday-close").textContent = price(previous[4],8);
     get("yesterday-high").textContent = price(Math.max(...question.lookback.slice(-22,-2).map(row=>row[2])),8);
-    get("threshold").textContent = mixed ? price(question.ceiling,8) : number(question.position ? question.floor : question.ceiling);
-    get("atr").textContent = atrText(question.atr);
+    get("threshold-caption").textContent = ict ? "36 根高／低／中點" : mixed ? "前 20 日高點" : "適用門檻";
+    get("threshold").textContent = ict ? [question.ict.H,question.ict.L,question.ict.M].map(x=>price(x)).join(" ／ ") : mixed ? price(question.ceiling,8) : number(question.position ? question.floor : question.ceiling);
+    get("atr").textContent = atrText(ict ? question.ict.atr : question.atr);
+    get("overlays").hidden = ict;
     get("questions").replaceChildren(...indexes.map((i, position) => {
         const button = document.createElement("button");
         const wrong = isWrong(questions[i], answerFor(i));
@@ -468,7 +495,14 @@ get("next").addEventListener("click", () => {
     if (next !== undefined) { leaveReview(); render(next); scrollToChart(); }
 });
 for (const button of get("groups").querySelectorAll("button")) {
-    button.addEventListener("click", () => { leaveReview(); render(indexByGroup(button.dataset.group)[0]); });
+    button.addEventListener("click", () => {
+        const group = button.dataset.group, first = indexByGroup(group)[0];
+        if (first === undefined || (questions.some(q=>q.ict) && !group.startsWith("ict-"))) {
+            location.href = "?group=" + encodeURIComponent(group); return;
+        }
+        history.pushState(null, "", "?group=" + encodeURIComponent(group));
+        leaveReview(); render(first);
+    });
 }
 get("overlays").addEventListener("change", () => drawChart(questions[current], !retrying && !!answerFor(current)));
 new ResizeObserver(() => drawChart(questions[current], !retrying && !!answerFor(current))).observe(get("chart"));
