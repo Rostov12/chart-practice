@@ -3,10 +3,10 @@
 const appRoot = new URL(self.registration.scope);
 const prefix = "chart-practice-shell:" + appRoot.pathname + ":";
 // When shipping changed assets, change the version and update versioned asset paths below.
-const cacheName = prefix + "pwa-1";
+const cacheName = prefix + "pwa-2";
 const appFiles = [
     "index.html", "learn.html", "structure.html", "stats.html",
-    "questions.js?v=7", "quiz.js?v=7", "lessons.js?v=3",
+    "questions.js?v=8", "quiz.js?v=8", "lessons.js?v=4",
     "smc.js", "smc-marking.js", "structure-data.js", "structure.js",
     "stats-data.js", "stats.js", "pwa.js", "manifest.webmanifest",
     "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
