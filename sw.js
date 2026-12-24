@@ -3,9 +3,9 @@
 const appRoot = new URL(self.registration.scope);
 const prefix = "chart-practice-shell:" + appRoot.pathname + ":";
 // When shipping changed assets, change the version and update versioned asset paths below.
-const cacheName = prefix + "pwa-2";
+const cacheName = prefix + "pwa-3";
 const appFiles = [
-    "index.html", "learn.html", "structure.html", "stats.html",
+    "index.html", "learn.html", "learn-animation.html", "structure.html", "stats.html",
     "questions.js?v=8", "quiz.js?v=8", "lessons.js?v=4",
     "smc.js", "smc-marking.js", "structure-data.js", "structure.js",
     "stats-data.js", "stats.js", "pwa.js", "manifest.webmanifest",
@@ -16,7 +16,7 @@ const appFiles = [
 ];
 const urls = appFiles.map(path => new URL(path, appRoot).href);
 const bundled = new Set(urls);
-const pages = new Set(["index.html", "learn.html", "structure.html", "stats.html"]);
+const pages = new Set(["index.html", "learn.html", "learn-animation.html", "structure.html", "stats.html"]);
 
 self.addEventListener("install", event => {
     event.waitUntil((async () => {
