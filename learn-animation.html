@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>懸空塊動畫教學｜看盤練習室</title>
+<meta name="claude:search" content="一頁會逐步動起來的 K 線教學，用五個關卡講解懸空塊（FVG）：實體缺口 VI、懸空塊成立條件、缺口一半 CE、BTC 日線實戰和常見陷阱。按上一步、下一步或自動播放，圖上的框、線和標籤會依序出現。深色看盤介面，類似互動式交易教學投影片。">
+<style>
+:root{color-scheme:dark;--bg:#10161d;--card:#17212a;--line:#31404c;--ink:#ebf2f5;--muted:#a2b5bf;--accent:#83e4c7;--red:#ff9e9e;--orange:#ffa56b;--blue:#8bd3ff;--gold:#f5b877}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{width:min(860px,94vw);margin:24px auto 40px}a{color:var(--accent)}h1,h2,p{margin:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(26px,5.5vw,40px);line-height:1.15}.sub{color:var(--muted);font-size:14px}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(10px,2.4vw,18px)}
+.road{display:flex;align-items:center;gap:0;margin:2px 0 12px;padding:0;list-style:none}
+.road li{flex:1;display:flex;align-items:center;min-width:0}.road li:last-child{flex:0}
+.road button{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#101a22;color:var(--muted);font:700 13px system-ui;cursor:pointer;padding:0}
+.road .bar{flex:1;height:3px;background:var(--line);margin:0 4px;border-radius:2px;position:relative;overflow:hidden}
+.road .bar i{position:absolute;inset:0;width:0;background:var(--accent);transition:width .5s}
+.road li.done button{border-color:var(--accent);color:#10231d;background:var(--accent)}
+.road li.now button{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px #83e4c733}
+.road li.done .bar i{width:100%}
+.stage-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.stage-title h2{font-size:clamp(19px,3.6vw,24px)}.stage-title span{color:var(--muted);font-size:13px}
+canvas{display:block;width:100%;background:#101a22;border-radius:10px;touch-action:manipulation}
+.say{margin-top:10px;background:#101a22;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:11px 13px;min-height:5.4em}
+.say .who{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.08em}.say p{margin-top:2px}
+.say p::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:2px;vertical-align:-2px;background:var(--accent);animation:blink 1s steps(2) infinite}
+.say.done p::after{display:none}@keyframes blink{50%{opacity:0}}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.controls button{font:inherit;font-weight:650;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:#283844;color:var(--ink)}
+.controls .primary{background:var(--accent);color:#10231d}.controls button:disabled{opacity:.4;cursor:default}
+.controls .beat{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.clear{text-align:center;padding:18px 6px}.clear h2{font-size:clamp(24px,5vw,34px);color:var(--accent)}.clear p{color:var(--muted);margin-top:6px}
+.clear ul{list-style:none;padding:0;margin:14px auto;max-width:460px;text-align:left}.clear li{padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;background:#101a22}
+footer{margin-top:14px;color:var(--muted);font-size:13px}[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){.road .bar i{transition:none}.say p::after{animation:none}}
+</style>
+</head>
+<body><main>
+<header><div><h1>懸空塊（FVG）</h1><p class="sub">ICT 概念 · 五關動畫教學</p></div><nav class="sub"><a href="learn.html">指標教學</a> · <a href="index.html">K 線盲測</a></nav></header>
+<div class="stage">
+  <ol class="road" id="road" aria-label="關卡"></ol>
+  <div class="stage-title"><h2 id="title"></h2><span id="tag"></span></div>
+  <div id="play">
+    <canvas id="cv" role="img" aria-label="K 線教學動畫"></canvas>
+    <div class="say" id="say" aria-live="polite"><div class="who" id="who">STEP</div><p id="text"></p></div>
+  </div>
+  <div class="clear" id="clear" hidden>
+    <h2>全部過關</h2>
+    <p>五關重點整理：</p>
+    <ul>
+      <li>1 · VI：兩根實體之間沒接上的縫</li>
+      <li>2 · FVG：第 1 根和第 3 根的影線碰不到，中間懸空</li>
+      <li>3 · CE：缺口的一半，常見的掛單參考</li>
+      <li>4 · 實戰：折價區＋掃低點＋FVG 回測，停損放掃出的低點下</li>
+      <li>5 · 陷阱：影線補缺、方向放錯區、沒有結構轉換、收盤穿過</li>
+    </ul>
+    <p><a href="index.html">去做 K 線盲測題</a></p>
+  </div>
+  <div class="controls">
+    <button type="button" id="prev">上一步</button>
+    <button type="button" id="auto" aria-pressed="false">自動播放</button>
+    <button type="button" id="next" class="primary">下一步</button>
+    <button type="button" id="replay">重播本關</button>
+    <span class="beat" id="beat"></span>
+  </div>
+</div>
+<footer>第 4 關用 BTC-USDT 日線（2024/9/20～10/16）。教學用途，不是投資建議。鍵盤可用 ← → 切換步驟。</footer>
+</main>
+<script>
+"use strict";
+(() => {
+const C = {up:"#83e4c7", down:"#ff9e9e", gold:"#f5b877", blue:"#8bd3ff", orange:"#ffa56b", red:"#ff9e9e", ink:"#ebf2f5", muted:"#a2b5bf", grid:"#1f2c36", zone:"#83e4c7"};
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- data -------------------------------------------------------------
+// 示意 K 線：[open, high, low, close]
+const viCandles = [[100,104,98,103],[105.5,108,102.5,107]];
+const fvgCandles = [[100,103,98.5,102.5],[102.8,111,102.2,110.5],[110.4,113,106,112]];
+const fvgFail = [[100,103,98.5,102.5],[102.8,111,102.2,110.5],[110.4,113,102.4,111.6]];
+const ceCandles = fvgCandles;
+// BTC-USDT 日線（看盤練習室題庫資料）
+const btcRaw = [
+["2024-09-20",63020.4,64710.2,62131.8,63200],["2024-09-21",63200,63711.8,62457.2,63348.1],["2024-09-22",63348,64009.5,62060,63572.3],
+["2024-09-23",63577.5,65000,62600,63339],["2024-09-24",63339,64791.6,62400,64275.9],["2024-09-25",64280.7,65000,62894.3,63154.1],
+["2024-09-26",63154.1,65970.4,62671,65163.5],["2024-09-27",65163.5,66450,64819.8,65774.1],["2024-09-28",65774.1,66400,65051.6,65858.7],
+["2024-09-29",65853.4,66400,65100,65602.4],["2024-09-30",65603.6,65703.2,62807.5,63328.1],["2024-10-01",63327.5,64125,60168.3,60824],
+["2024-10-02",60857.3,62353,60000,60642.2],["2024-10-03",60642.1,61479,59549.5,60750.8],["2024-10-04",60753.8,62480.9,60463.3,62090],
+["2024-10-05",62098,62381.2,61687.1,62058.6],["2024-10-06",62058.6,62975.4,61820.1,62825.4],["2024-10-07",62825.4,64466.8,62128.7,62227.4],
+["2024-10-08",62222.1,63247.5,61657.8,62155.9],["2024-10-09",62155.9,62549.1,60168,60637.5],["2024-10-10",60637.6,61315.9,58831.1,60322.3],
+["2024-10-11",60322.4,63418.6,59967.8,62546.1],["2024-10-12",62546.1,63486.9,62478.2,63210],["2024-10-13",63209.9,63295.1,62050,62872],
+["2024-10-14",62872,66544.9,62301.5,66089.9],["2024-10-15",66089.9,68000,64795.5,67081.8],["2024-10-16",67072.1,68420.1,66755.1,67614.3]];
+const btc = btcRaw.map(r => r.slice(1));
+const ix = date => btcRaw.findIndex(r => r[0] === date);
+const RH = 66450, RL = 58831.1, EQ = (RH + RL) / 2;         // 區間高低點與 EQ
+const FB = 61315.9, FT = 62478.2, CE = (FB + FT) / 2;        // 10/10 高點、10/12 低點
+const SL = 58700, ENTRY = FT, TP = RH;
+const fmt = v => Math.round(v).toLocaleString("en-US");
+const rr = ((TP - ENTRY) / (ENTRY - SL)).toFixed(2);
+
+// ---- lesson script ----------------------------------------------------
+// 每一步 add：這一步新加的圖層；text：說明框文字
+const STAGES = [
+ {title:"第 1 關 · VI 實體缺口", tag:"Volume Imbalance", candles:viCandles, pad:[1.2,1.2],
+  beats:[
+   {text:"先看兩根相鄰的 K 線。重點只看實體，就是開盤到收盤那一段。", add:[{t:"candles"}]},
+   {text:"左邊收在 103，右邊開在 105.5。兩根實體之間沒有接上。", add:[{t:"hline",y:103,x0:0,x1:1,c:C.gold,label:"前收 103"},{t:"hline",y:105.5,x0:0,x1:1,c:C.gold,label:"後開 105.5",above:true}]},
+   {text:"這段沒接上的縫叫 VI（量能失衡）。影線可以重疊，只要實體之間有縫就算。", add:[{t:"box",x0:-.45,x1:1.45,y0:103,y1:105.5,c:C.gold,label:"VI"}]},
+   {text:"VI 是價格走得太快、買賣沒來得及成交留下的痕跡。下一關看三根 K 線的懸空塊。", add:[{t:"arrow",x:1.75,y0:100,y1:107.5,c:C.up}]}
+  ]},
+ {title:"第 2 關 · 懸空塊 FVG", tag:"Fair Value Gap", candles:fvgCandles, pad:[1.2,1.2],
+  beats:[
+   {text:"三根一組。中間那根是急拉的大陽線。", add:[{t:"candles"}]},
+   {text:"畫出第 1 根的最高點 103，和第 3 根的最低點 106。", add:[{t:"hline",y:103,x0:0,x1:2,c:C.gold,label:"第 1 根高點 103"},{t:"hline",y:106,x0:0,x1:2,c:C.gold,label:"第 3 根低點 106",above:true}]},
+   {text:"兩條影線碰不到，中間只有大陽線經過，這一段就是懸空塊（FVG）。", add:[{t:"box",x0:-.45,x1:2.45,y0:103,y1:106,c:C.up,label:"FVG"}]},
+   {text:"反過來看：如果第 3 根的影線往下探到 102.4，把縫補起來了，就不算懸空塊。", swap:fvgFail, add:[{t:"cross",x:2,y:104.3},{t:"note",x:2,y:102.4,c:C.red,text:"影線補到，不算",below:true,dx:14}]}
+  ]},
+ {title:"第 3 關 · CE 缺口一半", tag:"Consequent Encroachment", candles:ceCandles, pad:[1.2,1.2],
+  beats:[
+   {text:"回到成立的懸空塊，上緣 106、下緣 103。", add:[{t:"candles"},{t:"box",x0:-.45,x1:2.45,y0:103,y1:106,c:C.up,label:"FVG"}]},
+   {text:"取上下緣的一半，104.5，這條線叫 CE。", add:[{t:"hline",y:104.5,x0:-.45,x1:2.45,c:C.blue,dash:[6,4],label:"CE 104.5"}]},
+   {text:"價格之後回頭時，常會回到缺口裡。很多人把掛單放在上緣或 CE。", add:[{t:"ghost",from:[2,112],to:[3.4,104.6]}]},
+   {text:"掛在上緣比較容易成交，掛在 CE 價位比較好，但可能等不到。下一關用真實 K 線看看。", add:[{t:"note",x:3.4,y:104.5,c:C.blue,text:"回測"}]}
+  ]},
+ {title:"第 4 關 · 實戰 BTC 日線", tag:"2024/9/20 ～ 10/16", candles:btc, pad:[.8,.8], real:true,
+  beats:[
+   {text:"BTC 日線，9/27 高點 "+fmt(RH)+"，10/10 低點 "+fmt(RL)+"。先只看到 10/10。", add:[{t:"candles",upto:ix("2024-10-10")}]},
+   {text:"把高低點連成交易區間，正中間 "+fmt(EQ)+" 是 EQ。EQ 下方是折價區，做多只看這一半。", add:[{t:"hline",y:RH,x0:ix("2024-09-27"),x1:26,c:C.muted,label:"區間高 "+fmt(RH),short:"區間高",above:true,at:ix("2024-09-27")},{t:"hline",y:EQ,x0:0,x1:26,c:C.ink,dash:[5,4],label:"EQ "+fmt(EQ),above:true},{t:"zone",y0:RL,y1:EQ,label:"折價區"}]},
+   {text:"10/10 先跌破 10/3 的低點 "+fmt(59549.5)+"，把下方停損單掃掉，再收回來。", add:[{t:"hline",y:59549.5,x0:ix("2024-10-03"),x1:ix("2024-10-10"),c:C.orange,label:"10/3 低點",above:true},{t:"note",x:ix("2024-10-10"),y:RL,c:C.orange,text:"掃低點",below:true}]},
+   {text:"10/11 一根大陽線拉上去。10/10 高點 "+fmt(FB)+" 和 10/12 低點 "+fmt(FT)+" 碰不到，留下懸空塊，而且整塊在折價區裡。", add:[{t:"candles",from:ix("2024-10-11"),upto:ix("2024-10-12")},{t:"box",x0:ix("2024-10-10")-.4,x1:26,y0:FB,y1:FT,c:C.up,label:"FVG",inside:true},{t:"hline",y:CE,x0:ix("2024-10-10")-.4,x1:26,c:C.blue,dash:[6,4],label:"CE "+fmt(CE),short:"CE"}]},
+   {text:"10/13 回到懸空塊，最低 "+fmt(62050)+"。掛在上緣 "+fmt(ENTRY)+" 的單成交，掛在 CE 的沒碰到。", add:[{t:"candles",from:ix("2024-10-13"),upto:ix("2024-10-13")},{t:"note",x:ix("2024-10-13"),y:62050,c:C.up,text:"進場 "+fmt(ENTRY),below:true}]},
+   {text:"停損放在掃出的低點下面 "+fmt(SL)+"，目標看上方的區間高點 "+fmt(TP)+"，那裡有一排停損單。", add:[{t:"hline",y:SL,x0:ix("2024-10-13"),x1:26,c:C.red,label:"停損 "+fmt(SL)},{t:"hline",y:TP,x0:ix("2024-10-13"),x1:26,c:C.up,label:"目標 "+fmt(TP),short:"目標",above:true,at:ix("2024-10-09")},{t:"rr"}]},
+   {text:"10/14 收盤 "+fmt(66089.9)+"，站上 10/7 高點 "+fmt(64466.8)+"，結構轉換（MSS）確認，盤中也碰到目標。這筆報酬風險比約 "+rr+"。", add:[{t:"candles",from:ix("2024-10-14"),upto:ix("2024-10-14")},{t:"hline",y:64466.8,x0:ix("2024-10-07"),x1:ix("2024-10-14"),c:C.gold,label:"10/7 高點"},{t:"note",x:ix("2024-10-14"),y:64466.8,c:C.gold,text:"MSS",dx:-38}]},
+   {text:"注意：這筆是看到 FVG 回測就先進場的積極做法。保守做法要等 10/14 結構轉換後再找下一個回測。", add:[{t:"candles",from:ix("2024-10-15"),upto:26}]}
+  ]},
+ {title:"第 5 關 · 四個陷阱", tag:"常見誤判", candles:null, pad:[0,0],
+  beats:[
+   {text:"陷阱一：第 3 根影線往回補到第 1 根的高點，縫已經補起來，不是懸空塊。", trap:0},
+   {text:"陷阱二：想做多，卻在 EQ 上方的溢價區找懸空塊。做多看折價區，做空看溢價區。", trap:1},
+   {text:"陷阱三：低點還沒被掃、結構也還沒轉換，就看到缺口進場。這種單比較容易被洗掉。", trap:2},
+   {text:"陷阱四：價格回來後整根收盤穿過懸空塊下緣，這個缺口就失效了，不要再拿它當支撐。", trap:3}
+  ]}
+];
+
+// ---- canvas -----------------------------------------------------------
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let W = 0, Hh = 0, dpr = 1;
+function resize(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; const st = STAGES[stage]; Hh = Math.round(st && st.real && W < 560 ? Math.max(320, W * .95) : Math.max(250, Math.min(W * .62, 430)));
+  cv.style.height = Hh + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0); draw(1);
+}
+
+let lastStage = -1, stage = 0, beat = 0, anim = 1, animStart = 0, raf = 0, typing = 0, autoTimer = 0, auto = false;
+const ease = t => 1 - Math.pow(1 - Math.min(Math.max(t,0),1), 3);
+
+function scale(st, layers){
+  const cs = currentCandles(st);
+  let lo = Infinity, hi = -Infinity;
+  cs.forEach(c => { lo = Math.min(lo, c[2]); hi = Math.max(hi, c[1]); });
+  if (st.real){ lo = Math.min(lo, SL); hi = Math.max(hi, RH); }
+  const span = hi - lo, n = st.real ? 27 : (st === STAGES[2] ? 4.4 : cs.length + 1.6);
+  const left = 10, right = W < 520 ? 92 : 118, top = 22, bottom = 26;
+  const x = i => left + (i + st.pad[0]) / (n + st.pad[0]) * (W - left - right);
+  const y = v => top + (hi + span * .08 - v) / (span * 1.16) * (Hh - top - bottom);
+  const bw = Math.max(4, Math.min(34, (W - left - right) / (n + st.pad[0]) * .62));
+  return {x, y, bw, right};
+}
+function currentCandles(st){ const b = st.beats[beat]; return (b && b.swapActive) || st.candles; }
+
+function visibleLayers(st){
+  const out = [];
+  st.beats.forEach((b, i) => { if (i <= beat) (b.add || []).forEach(a => out.push({a, fresh: i === beat})); });
+  return out;
+}
+
+function draw(p){
+  ctx.clearRect(0, 0, W, Hh);
+  const st = STAGES[stage];
+  if (!st) return;
+  if (!st.candles){ drawTrap(st.beats[beat].trap, p); return; }
+  const b = st.beats[beat];
+  st.beats.forEach((bb, i) => bb.swapActive = (i === beat && bb.swap) ? bb.swap : null);
+  const layers = visibleLayers(st);
+  const s = scale(st, layers);
+  // grid
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+  for (let g = 1; g < 5; g++){ const gy = Math.round(Hh * g / 5) + .5; ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+  // candles: which are visible
+  const cs = b.swap || st.candles;
+  let shown = new Set();
+  layers.forEach(({a, fresh}) => {
+    if (a.t !== "candles") return;
+    const from = a.from ?? 0, upto = a.upto ?? cs.length - 1;
+    for (let i = from; i <= upto; i++){ shown.add(i); if (fresh) a._fresh = true; }
+  });
+  // zones first, then candles, then lines/notes
+  layers.filter(l => l.a.t === "zone" || l.a.t === "box").forEach(l => drawLayer(l, s, p, st));
+  const freshCandleLayer = layers.find(l => l.a.t === "candles" && l.fresh);
+  const freshRange = freshCandleLayer ? [freshCandleLayer.a.from ?? 0, freshCandleLayer.a.upto ?? cs.length - 1] : null;
+  [...shown].sort((m, n) => m - n).forEach(i => {
+    let k = 1;
+    if (freshRange && i >= freshRange[0] && i <= freshRange[1]){
+      const count = freshRange[1] - freshRange[0] + 1, slot = (i - freshRange[0]) / Math.max(count, 1);
+      k = ease((p - slot * .6) / .4 * (count > 6 ? 1 : 1));
+      if (count <= 6) k = ease((p - slot * .5) / .5);
+    }
+    drawCandle(cs[i], i, s, k, st.real && btcRaw[i][0]);
+  });
+  layers.filter(l => l.a.t !== "zone" && l.a.t !== "box" && l.a.t !== "candles").forEach(l => drawLayer(l, s, p, st));
+  if (st.real) drawDates(s);
+}
+
+function drawCandle(c, i, s, k, date){
+  if (k <= 0) return;
+  const [o, h, l, cl] = c, x = s.x(i), up = cl >= o, col = up ? C.up : C.down;
+  ctx.globalAlpha = k;
+  const mid = (o + cl) / 2, grow = v => mid + (v - mid) * k;
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s.bw / 9);
+  ctx.beginPath(); ctx.moveTo(x, s.y(grow(h))); ctx.lineTo(x, s.y(grow(l))); ctx.stroke();
+  const y0 = s.y(grow(Math.max(o, cl))), y1 = s.y(grow(Math.min(o, cl)));
+  ctx.fillStyle = col; ctx.fillRect(x - s.bw / 2, y0, s.bw, Math.max(1.5, y1 - y0));
+  ctx.globalAlpha = 1;
+}
+
+function drawDates(s){
+  ctx.fillStyle = C.muted; ctx.font = "11px system-ui"; ctx.textAlign = "center";
+  [0, 7, 13, 20, 26].forEach(i => { const d = btcRaw[i][0].slice(5).replace("-", "/").replace(/^0/, ""); ctx.fillText(d, s.x(i), Hh - 8); });
+  ctx.textAlign = "left";
+}
+
+function label(text, x, y, col, bg){
+  ctx.font = "600 12px system-ui"; const w = ctx.measureText(text).width + 10;
+  x = Math.min(x, W - w - 2);
+  ctx.fillStyle = bg || "#101a22e6"; ctx.fillRect(x, y - 9, w, 18);
+  ctx.fillStyle = col; ctx.fillText(text, x + 5, y + 4);
+}
+
+function drawLayer({a, fresh}, s, p, st){
+  const k = fresh ? ease(p) : 1;
+  if (k <= 0) return;
+  const lineEnd = (x0, x1) => s.x(x0) + (Math.min(s.x(x1) + s.bw, W - s.right + 6) - s.x(x0)) * k;
+  switch (a.t){
+    case "hline": {
+      const y = s.y(a.y), x0 = s.x(a.x0) - s.bw * .7, x1 = Math.min(s.x(a.x1) + s.bw * .7, W - s.right + 6);
+      ctx.strokeStyle = a.c; ctx.lineWidth = 1.5; ctx.setLineDash(a.dash || []);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + (x1 - x0) * k, y); ctx.stroke(); ctx.setLineDash([]);
+      if (k > .6){ ctx.globalAlpha = (k - .6) / .4; label(W < 560 && a.short ? a.short : a.label, a.at != null ? s.x(a.at) : x1 + 4, y + (a.above ? -10 : 10), a.c); ctx.globalAlpha = 1; }
+      break; }
+    case "box": {
+      const x0 = s.x(a.x0), x1 = Math.min(s.x(a.x1), W - s.right + 6), y0 = s.y(a.y1), y1 = s.y(a.y0);
+      ctx.fillStyle = a.c + "33"; ctx.fillRect(x0, y0, (x1 - x0) * k, y1 - y0);
+      ctx.strokeStyle = a.c; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, (x1 - x0) * k, y1 - y0);
+      if (k > .7){ ctx.globalAlpha = (k - .7) / .3; if (a.inside){ ctx.font = "700 12px system-ui"; ctx.fillStyle = a.c; ctx.fillText(a.label, x0 + 5, y0 + 13); } else label(a.label, x1 + 4, (y0 + y1) / 2, a.c, a.c + "22"); ctx.globalAlpha = 1; }
+      break; }
+    case "zone": {
+      const y0 = s.y(a.y1), y1 = s.y(a.y0);
+      ctx.globalAlpha = k; ctx.fillStyle = "#83e4c714"; ctx.fillRect(0, y0, W - s.right + 6, y1 - y0);
+      label(a.label, 6, y1 - 14, C.up, "#83e4c71f"); ctx.globalAlpha = 1;
+      break; }
+    case "arrow": {
+      const x = s.x(a.x), y0 = s.y(a.y0), y1 = s.y(a.y1), ye = y0 + (y1 - y0) * k;
+      ctx.strokeStyle = a.c; ctx.fillStyle = a.c; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, ye); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, ye - 6); ctx.lineTo(x - 7, ye + 6); ctx.lineTo(x + 7, ye + 6); ctx.fill();
+      break; }
+    case "ghost": {
+      const [fx, fy] = a.from, [tx, ty] = a.to, x = s.x(fx) + (s.x(tx) - s.x(fx)) * k, y = s.y(fy) + (s.y(ty) - s.y(fy)) * k;
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(s.x(fx), s.y(fy)); ctx.quadraticCurveTo((s.x(fx) + x) / 2 + 20, s.y(fy) - 10, x, y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = C.blue; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+      break; }
+    case "note": {
+      const x = s.x(a.x), y = s.y(a.y) + (a.below ? 22 : -18);
+      ctx.globalAlpha = k; ctx.fillStyle = a.c; ctx.beginPath(); ctx.arc(x, s.y(a.y), 4, 0, 7); ctx.fill();
+      label(a.text, x - 20 + (a.dx || 0), y, a.c); ctx.globalAlpha = 1;
+      break; }
+    case "cross": {
+      const x = s.x(a.x), y = s.y(a.y), r = 12 * k;
+      ctx.strokeStyle = C.red; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+      break; }
+    case "rr": {
+      const x = s.x(26) + s.bw * .9, w = Math.max(8, s.bw * .8);
+      ctx.globalAlpha = .8 * k;
+      ctx.fillStyle = "#83e4c740"; ctx.fillRect(x, s.y(TP), w, s.y(ENTRY) - s.y(TP));
+      ctx.fillStyle = "#ff9e9e40"; ctx.fillRect(x, s.y(ENTRY), w, s.y(SL) - s.y(ENTRY));
+      ctx.globalAlpha = 1;
+      break; }
+  }
+}
+
+// 陷阱關：每個陷阱一張小圖
+function drawTrap(n, p){
+  const k = ease(p), cs0 = [[100,103,98.5,102.5],[102.8,111,102.2,110.5],[110.4,113,106,112]];
+  const pane = {x: i => W * .18 + i * W * .13, y: v => Hh * .88 - (v - 92) / 28 * Hh * .78, bw: Math.max(10, Math.min(30, W * .06)), right: 0};
+  const title = ["影線補到缺口", "做多卻在溢價區", "沒有掃低點、沒有結構轉換", "收盤穿過懸空塊"][n];
+  ctx.fillStyle = C.red; ctx.font = "700 15px system-ui"; ctx.fillText("✗ " + title, 12, 22);
+  let cs = cs0;
+  if (n === 0) cs = [[100,103,98.5,102.5],[102.8,111,102.2,110.5],[110.4,113,102.2,111]];
+  if (n === 3) cs = [...cs0, [111.5,112,104,104.6], [104.6,105,99,100.4]];
+  const lastFresh = n === 3 ? 3 : (n === 0 ? 2 : 99);
+  cs.forEach((c, i) => {
+    let kk = 1; if (i >= lastFresh) kk = ease((p - (i - lastFresh) * .3) / .5);
+    drawCandle(c, i, pane, kk);
+  });
+  const bx0 = pane.x(0) - 18, bx1 = pane.x(cs.length - 1) + 30;
+  if (n !== 0){
+    ctx.fillStyle = (n === 3 && k > .8) ? "#ff9e9e2a" : "#83e4c72a"; ctx.fillRect(bx0, pane.y(106), bx1 - bx0, pane.y(103) - pane.y(106));
+    ctx.strokeStyle = (n === 3 && k > .8) ? C.red : C.up; ctx.lineWidth = 1.5; ctx.strokeRect(bx0, pane.y(106), bx1 - bx0, pane.y(103) - pane.y(106));
+  }
+  if (n === 0 && k > .6){ ctx.strokeStyle = C.red; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pane.x(2), pane.y(102.8), 16, 0, 7); ctx.stroke(); label("影線碰到第 1 根高點", pane.x(2) + 24, pane.y(102.8), C.red); }
+  if (n === 1){
+    const eq = 101; ctx.setLineDash([5,4]); ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(0, pane.y(eq)); ctx.lineTo(W * k, pane.y(eq)); ctx.stroke(); ctx.setLineDash([]);
+    label("EQ", W - 60, pane.y(eq) + 12, C.ink);
+    ctx.globalAlpha = k; ctx.fillStyle = "#ff9e9e14"; ctx.fillRect(0, 30, W, pane.y(eq) - 30); label("溢價區：做多不追這裡的缺口", 10, 44, C.red); ctx.globalAlpha = 1;
+  }
+  if (n === 2 && k > .4){
+    ctx.globalAlpha = (k - .4) / .6;
+    label("前面沒有掃低點", pane.x(0) - 20, pane.y(96), C.orange);
+    label("也還沒站上前高", pane.x(2) + 30, pane.y(115), C.orange);
+    ctx.globalAlpha = 1;
+  }
+  if (n === 3 && k > .85){ label("收盤跌破下緣 → 失效", pane.x(4) + 22, pane.y(100.4), C.red); }
+}
+
+// ---- flow -------------------------------------------------------------
+const road = document.getElementById("road"), titleEl = document.getElementById("title"), tagEl = document.getElementById("tag");
+const say = document.getElementById("say"), textEl = document.getElementById("text"), whoEl = document.getElementById("who");
+const beatEl = document.getElementById("beat"), prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next");
+const autoBtn = document.getElementById("auto"), replayBtn = document.getElementById("replay");
+const play = document.getElementById("play"), clear = document.getElementById("clear");
+const names = ["VI", "FVG", "CE", "實戰", "陷阱"];
+names.forEach((nm, i) => {
+  const li = document.createElement("li");
+  li.innerHTML = '<button type="button" aria-label="第 ' + (i + 1) + ' 關 ' + nm + '">' + (i + 1) + '</button>' + '<span class="bar"><i></i></span>';
+  li.querySelector("button").addEventListener("click", () => go(i, 0));
+  road.appendChild(li);
+});
+const goal = document.createElement("li");
+goal.innerHTML = '<button type="button" aria-label="完成">★</button>';
+goal.querySelector("button").addEventListener("click", () => go(5, 0));
+road.appendChild(goal);
+
+function typeText(s){
+  clearInterval(typing); say.classList.remove("done");
+  if (reduce){ textEl.textContent = s; say.classList.add("done"); return; }
+  let i = 0; textEl.textContent = "";
+  typing = setInterval(() => { i += 2; textEl.textContent = s.slice(0, i); if (i >= s.length){ clearInterval(typing); say.classList.add("done"); scheduleAuto(); } }, 28);
+}
+function animate(){
+  cancelAnimationFrame(raf);
+  if (reduce){ anim = 1; draw(1); return; }
+  animStart = performance.now();
+  const dur = STAGES[stage] && STAGES[stage].real && STAGES[stage].beats[beat].add?.some(a => a.t === "candles" && (a.upto ?? 0) - (a.from ?? 0) > 6) ? 1600 : 800;
+  const tick = now => { anim = Math.min(1, (now - animStart) / dur); draw(anim); if (anim < 1) raf = requestAnimationFrame(tick); };
+  raf = requestAnimationFrame(tick);
+}
+function render(){
+  [...road.children].forEach((li, i) => { li.className = i < stage ? "done" : (i === stage ? "now" : ""); });
+  const done = stage >= STAGES.length;
+  play.hidden = done; clear.hidden = !done;
+  if (done){ titleEl.textContent = "過關"; tagEl.textContent = ""; beatEl.textContent = ""; nextBtn.disabled = true; prevBtn.disabled = false; stopAuto(); return; }
+  const st = STAGES[stage];
+  titleEl.textContent = st.title; tagEl.textContent = st.tag;
+  whoEl.textContent = "STEP " + (beat + 1) + " / " + st.beats.length;
+  beatEl.textContent = "第 " + (stage + 1) + " 關 · " + (beat + 1) + "/" + st.beats.length;
+  prevBtn.disabled = stage === 0 && beat === 0; nextBtn.disabled = false;
+  nextBtn.textContent = beat === st.beats.length - 1 ? (stage === STAGES.length - 1 ? "完成" : "下一關") : "下一步";
+  if (lastStage !== stage){ lastStage = stage; resize(); } typeText(st.beats[beat].text); animate();
+}
+function go(s, b){ stage = s; beat = b; clearTimeout(autoTimer); render(); }
+function next(){
+  if (stage >= STAGES.length) return;
+  if (beat < STAGES[stage].beats.length - 1) go(stage, beat + 1); else go(stage + 1, 0);
+}
+function prev(){
+  if (stage >= STAGES.length) return go(STAGES.length - 1, STAGES[STAGES.length - 1].beats.length - 1);
+  if (beat > 0) go(stage, beat - 1); else if (stage > 0) go(stage - 1, STAGES[stage - 1].beats.length - 1);
+}
+function scheduleAuto(){ clearTimeout(autoTimer); if (auto) autoTimer = setTimeout(next, 2200); }
+function stopAuto(){ auto = false; autoBtn.textContent = "自動播放"; autoBtn.setAttribute("aria-pressed", "false"); clearTimeout(autoTimer); }
+autoBtn.addEventListener("click", () => {
+  if (auto) return stopAuto();
+  auto = true; autoBtn.textContent = "暫停"; autoBtn.setAttribute("aria-pressed", "true");
+  if (say.classList.contains("done")) scheduleAuto();
+});
+nextBtn.addEventListener("click", () => { next(); });
+prevBtn.addEventListener("click", () => { stopAuto(); prev(); });
+replayBtn.addEventListener("click", () => go(Math.min(stage, STAGES.length - 1), 0));
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea")) return;
+  if (e.key === "ArrowRight"){ e.preventDefault(); next(); }
+  if (e.key === "ArrowLeft"){ e.preventDefault(); stopAuto(); prev(); }
+});
+window.addEventListener("resize", resize);
+resize(); render();
+})();
+</script>
+</body></html>
